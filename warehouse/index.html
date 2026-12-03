@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחסן הציוד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quartermaster's board — plain, large, nothing extra.
+   IDEA: the storeroom itself: the summary is the clipboard on the door, the map is the room, the list is the ledger.
+   PICTURE: a 3D room with the real cabinets and boxes, each box carrying a status dot.
+   COLOUR and TYPE: white/ink with status colours only (green, red, yellow, grey); Heebo throughout, 17px body.
+   LAYOUT: summary, map with box panel, list, types, backup — one column on a phone. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121416);--ink:light-dark(#16191c,#eef0f2);--mute:light-dark(#5b636b,#9aa2aa);
+--line:light-dark(#dfe3e7,#2a2f34);--card:light-dark(#f4f6f7,#1a1d20);--sel:light-dark(#16191c,#eef0f2);
+--ok:#1f9d55;--bad:#d93025;--fix:#f2c200;--miss:#7d858c;--empty:#f08c00;--dmg:#b3261e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(26px,5vw,36px)}h2{font-size:22px;margin:0 0 12px}h3{font-size:19px;margin-bottom:8px}
+.wrap{max-width:1240px;margin:auto;padding:16px max(4vw,14px) 80px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#sync{font-size:15px;color:var(--mute);display:flex;align-items:center;gap:8px}
+#sync i{width:11px;height:11px;border-radius:50%;background:var(--miss);display:inline-block}
+section{margin-top:30px}
+.btn{font:600 17px Heebo;min-height:48px;padding:8px 18px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:40px;padding:4px 12px;font-size:15px}
+.btn.del{color:var(--bad);border-color:transparent;background:transparent}
+input,select,textarea{font:17px Heebo;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px;width:100%}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input,label>select,label>textarea{margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#q{font-size:20px;min-height:56px;border-color:var(--ink)}
+.sum{display:grid;gap:8px;margin-top:14px}
+.sline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 14px;background:var(--card);border-radius:12px}
+.sline b{font-size:18px}.tchip{font-weight:800;font-size:18px;background:transparent}.sline small{color:var(--mute);font-size:14px}
+.chip{font:600 16px Heebo;border:2px solid transparent;border-radius:99px;padding:4px 12px;min-height:40px;cursor:pointer;background:var(--bg);color:var(--ink)}
+.chip.on{border-color:var(--sel)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
+.filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:10px 14px;border-radius:12px;background:#2f7de11a;font-weight:600}
+.filter[hidden]{display:none}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px}
+.fig{position:relative;height:min(62vh,560px);border-radius:16px;overflow:hidden;background:light-dark(#e9ecee,#1b1f22)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);text-align:center;padding:20px}
+.fig .fit{position:absolute;top:10px;inset-inline-start:10px}
+.panel{background:var(--card);border-radius:16px;padding:16px;max-height:min(62vh,560px);overflow:auto}
+.panel .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sw button{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);cursor:pointer}
+.seg{display:flex;gap:4px;margin-top:4px}.seg button{flex:1;min-height:44px;font:600 16px Heebo;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mini{display:grid;gap:6px;margin-top:8px}.mini div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.list{display:grid;gap:0;border-top:2px solid var(--line)}
+.it{display:grid;grid-template-columns:1.1fr 1fr 130px 1.4fr 1.4fr 48px;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.it.head{font-size:14px;color:var(--mute);font-weight:600;padding-block:8px}
+.it .ser{font-weight:700;font-size:18px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+.it .loc{font-size:13px;color:var(--mute);margin-top:2px}
+.it select,.it input{min-height:42px;padding:6px 10px;font-size:16px}
+.pill{font:700 16px Heebo;min-height:42px;width:100%;border:0;border-radius:10px;cursor:pointer;color:#fff}
+.pill.dk{color:#16191c}
+.pill small{display:block;font-size:11px;font-weight:500;opacity:.85}
+.empty{padding:26px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px;margin-top:10px}
+.qa{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:10px;align-items:end;background:var(--card);padding:14px;border-radius:14px;margin-bottom:14px}
+.msg{font-size:15px;color:var(--mute);margin-top:6px;min-height:1.5em}
+.types .t{display:grid;grid-template-columns:1fr 2fr auto 60px 48px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.types .t label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:16px;white-space:nowrap}
+.types .t input[type=checkbox]{width:22px;min-height:22px;height:22px}
+#pop{position:absolute;z-index:40;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px;box-shadow:0 10px 30px #0004;width:170px}
+#pop[hidden]{display:none}
+#toast{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:max-content;max-width:94vw;background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:14px;z-index:50;display:flex;gap:12px;align-items:center;font-weight:600}
+#toast[hidden]{display:none}
+#toast button{background:var(--bg);color:var(--ink);border:0;border-radius:10px;min-height:42px;padding:4px 16px;font:700 16px Heebo;cursor:pointer}
+.backup textarea{min-height:110px;font:14px ui-monospace,monospace;direction:ltr;margin-top:10px}
+@media(max-width:900px){.mapgrid{grid-template-columns:1fr}.panel{max-height:none}.qa{grid-template-columns:1fr 1fr}.qa .full{grid-column:1/-1}}
+@media(max-width:700px){
+ .it{grid-template-columns:1fr 1fr;grid-template-areas:"ser st" "typ st2" "box box" "note note";gap:6px 10px;padding:12px 4px}
+ .it.head{display:none}.it .c-typ{grid-area:typ}.it .c-ser{grid-area:ser}.it .c-st{grid-area:st;grid-row:1/3}.it .c-box{grid-area:box}.it .c-note{grid-area:note;display:flex;gap:6px}.it .c-del{display:none}
+ .it .c-note .del2{display:inline-flex}
+ .types .t{grid-template-columns:1fr auto 48px;grid-template-areas:"n b x" "d d d"}.types .t .tn{grid-area:n}.types .t .td{grid-area:d}.types .t .tc{display:none}
+ .qa{grid-template-columns:1fr}
+ .fig{height:52vh}}
+.del2{display:none;align-items:center;justify-content:center;min-width:48px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>מחסן הציוד</h1></div>
+  <div id="sync"><i></i><span>מתחבר…</span></div>
+</header>
+
+<input id="q" type="search" placeholder="חיפוש: מספר צ׳, סוג, ארגז או הערה" autocomplete="off">
+<div class="sum" id="sum"></div>
+<div class="filter" id="filter" hidden><span id="filterTxt"></span><button class="btn sm" id="clearF">הצג הכל</button></div>
+
+<section style="margin-top:20px">
+  <div class="mapgrid">
+    <div class="fig" id="fig"><div class="load" id="figLoad">טוען את מפת המחסן…</div><button class="btn sm fit" id="fitBtn">מבט מלא</button></div>
+    <div class="panel" id="panel"></div>
+  </div>
+</section>
+
+<section>
+  <h2>רשימת ציוד</h2>
+  <div class="qa">
+    <label class="full">מספרי צ׳ — אחד בכל שורה<textarea id="qaSer" rows="3" placeholder="10234&#10;10235&#10;10236"></textarea></label>
+    <label>סוג<input id="qaType" list="typeList" placeholder="למשל: מכשיר קשר"></label>
+    <label>ארגז<select id="qaBox"></select></label>
+    <button class="btn pri" id="qaAdd">הוסף</button>
+  </div>
+  <div class="msg" id="qaMsg"></div>
+  <datalist id="typeList"></datalist>
+  <div class="list" id="list"></div>
+</section>
+
+<section class="types">
+  <h2>סוגי ציוד</h2>
+  <div id="types"></div>
+  <div class="row" style="margin-top:12px">
+    <input id="tName" placeholder="שם הסוג (גם קיצור)" style="flex:1 1 160px">
+    <input id="tDesc" placeholder="הסבר קצר — מה זה" style="flex:2 1 220px">
+    <button class="btn" id="tAdd">הוסף סוג</button>
+  </div>
+</section>
+
+<section class="backup">
+  <h2>גיבוי</h2>
+  <div class="row">
+    <button class="btn" id="bCopy">העתק גיבוי</button>
+    <button class="btn" id="bLoad">טען גיבוי</button>
+  </div>
+  <div id="bArea" hidden>
+    <textarea id="bText" placeholder="הדבק כאן גיבוי (JSON)"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="bApply">טען את הגיבוי</button><label class="btn" style="display:inline-flex;align-items:center;color:var(--ink)">בחר קובץ<input type="file" id="bFile" accept=".json,application/json" hidden></label><button class="btn" id="bClose">סגור</button></div>
+    <div class="msg">טעינה מוסיפה ומעדכנת פריטים, ארגזים וסוגים. היא לא מוחקת דבר.</div>
+  </div>
+</section>
+</div>
+
+<div id="pop" hidden></div>
+<div id="toast" hidden><span id="toastT"></span><button id="toastU" hidden>ביטול</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const heD=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return `${d}.${m}.${String(y).slice(2)}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const okId=s=>typeof s==='string'&&/^[A-Za-z0-9_\-~:@+]{1,80}$/.test(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- statuses ---------- */
+const ST={ok:{t:'תקין',c:'#1f9d55',r:0},bad:{t:'תקול',c:'#d93025',r:4},fix:{t:'בתיקון',c:'#f2c200',r:2,dk:1},miss:{t:'חסר',c:'#7d858c',r:3},
+  full:{t:'טעונה',c:'#1f9d55',r:0},empty:{t:'פרוקה',c:'#f08c00',r:1,dk:1},dmg:{t:'פגומה',c:'#b3261e',r:4}};
+const GEN=['ok','bad','fix','miss'],BAT=['full','empty','dmg','miss'];
+const isBat=tid=>!!(S.types.get(tid)||{}).battery;
+const statesFor=tid=>isBat(tid)?BAT:GEN;
+const stOf=k=>ST[k]||ST.ok;
+
+/* ---------- data ---------- */
+const COLS=['cabinets','boxes','items','types'];
+const S={cabinets:new Map(),boxes:new Map(),items:new Map(),types:new Map()};
+let db=null,conn='connecting',pend=0;
+const Q=[];let qRun=false;
+function enqueue(fn){Q.push(fn);pend++;syncLine();if(!qRun)drain()}
+async function drain(){qRun=true;
+  while(Q.length){const fn=Q.shift();
+    for(let a=0;a<4;a++){try{await fn();break}catch(e){const c=e&&e.code;
+      if(c==='quota_exceeded'){toast('השמירה מלאה — מחק פריטים ישנים');break}
+      if(['invalid_argument','revoked','not_granted','capability_disabled','capability_removed','transform_error'].includes(c)){conn=c==='invalid_argument'?'ro':'error';break}
+      await sleep(400*2**a+Math.random()*300)}}
+    pend--;syncLine()}
+  qRun=false}
+function put(col,id,data){S[col].set(id,data);render();if(db)enqueue(()=>db.collection(col).doc(id).set(data))}
+function del(col,id){S[col].delete(id);render();if(db)enqueue(()=>db.collection(col).doc(id).delete())}
+function syncLine(){
+  const m={connecting:['#7d858c','מתחבר לשמירה המשותפת…'],live:['#1f9d55','מסונכרן — כל שינוי נראה מיד גם לסגן'],stale:['#f08c00','אין חיבור כרגע — ייתכן שהנתונים לא עדכניים'],
+    error:['#d93025','השמירה המשותפת נכשלה — שינויים לא נשמרים'],local:['#d93025','שמירה משותפת לא זמינה בתצוגה הזו — שינויים לא יישמרו'],ro:['#f08c00','אין לך הרשאת עריכה — צפייה בלבד']}[conn];
+  const [c,t]=pend&&conn==='live'?['#f08c00',`שומר… (${pend})`]:m;
+  $('#sync i').style.background=c;$('#sync span').textContent=t;
+}
+async function connect(){
+  syncLine();
+  try{db=await window.claude?.use?.('db')}catch{db=null}
+  if(!db){conn='local';syncLine();render();return}
+  const fresh=new Set();
+  const timer=setTimeout(()=>{if(fresh.size<COLS.length){conn='stale';syncLine()}},10000);
+  COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
+    const m=new Map();s.docs.forEach(d=>{const v=d.data();if(v)m.set(d.id,{...v})});S[col]=m;
+    if(!s.metadata.fromCache){fresh.add(col);if(fresh.size===COLS.length){clearTimeout(timer);if(conn!=='ro')conn='live'}}
+    syncLine();render();
+  },e=>{clearTimeout(timer);conn='error';syncLine();console.warn(col,e)}));
+}
+
+/* ---------- helpers ---------- */
+const cabsSorted=()=>[...S.cabinets.entries()].sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+const maxLevel=cab=>cab&&cab.kind==='flam'?3:4;
+const levelName=(cab,l)=>cab&&cab.kind==='flam'&&l===3?'על הארון':'קומה '+l;
+const typeName=id=>(S.types.get(id)||{}).name||'סוג לא ידוע';
+function boxLoc(bid){const b=S.boxes.get(bid);if(!b)return'ללא ארגז';const c=S.cabinets.get(b.cab);
+  return c?`${c.name} · ${levelName(c,b.level||1)} · ${b.name}`:`ללא ארון · ${b.name}`}
+function worstOf(bid){let w=null;for(const i of S.items.values())if(i.box===bid){const s=stOf(i.status);if(!w||s.r>w.r)w=s}return w}
+
+/* ---------- filter / search ---------- */
+const F={type:'',status:''};
+function matches(i){
+  if(F.type&&i.type!==F.type)return false;
+  if(F.status&&i.status!==F.status)return false;
+  const q=$('#q').value.trim().toLowerCase();
+  if(q){const b=S.boxes.get(i.box);const hay=[i.serial,typeName(i.type),b&&b.name,i.note].join(' ').toLowerCase();if(!hay.includes(q))return false}
+  return true;
+}
+const filtering=()=>!!(F.type||F.status||$('#q').value.trim());
+function markedBoxes(){
+  if(!filtering())return new Set();
+  const set=new Set();for(const i of S.items.values())if(i.box&&matches(i))set.add(i.box);
+  const q=$('#q').value.trim().toLowerCase();
+  if(q&&!F.type&&!F.status)for(const[id,b]of S.boxes)if((b.name||'').toLowerCase().includes(q))set.add(id);
+  return set;
+}
+
+/* ---------- render ---------- */
+let selected=null; // {kind:'box'|'cab', id}
+function render(){
+  renderSum();renderFilter();
+  if(!typing('#list'))renderList();else listDirty=true;
+  if(!typing('#panel'))renderPanel();else panelDirty=true;
+  if(!typing('.types'))renderTypes();
+  renderSelects();
+  map.rebuild();
+}
+let listDirty=false,panelDirty=false;
+function typing(sel){const a=document.activeElement;return !!(a&&a.matches('input:not([type=checkbox]):not([type=color]),textarea')&&document.querySelector(sel).contains(a))}
+document.addEventListener('focusout',()=>setTimeout(()=>{
+  if(listDirty&&!typing('#list')){listDirty=false;renderList()}
+  if(panelDirty&&!typing('#panel')){panelDirty=false;renderPanel()}
+},0));
+
+function chip(label,count,type,status){const on=F.type===type&&F.status===status;const s=status&&ST[status];
+  return `<button class="chip${on?' on':''}" data-ft="${esc(type)}" data-fs="${esc(status)}">${s?`<span class="dot" style="background:${s.c}"></span>`:''}${count} ${esc(label)}</button>`}
+function renderSum(){
+  const all=[...S.items.values()];
+  if(!all.length){$('#sum').innerHTML='<div class="sline">עדיין אין ציוד. הוסף פריטים ברשימת הציוד למטה.</div>';return}
+  const tot={};all.forEach(i=>tot[i.status]=(tot[i.status]||0)+1);
+  let h=`<div class="sline"><b>סה״כ ${all.length}</b>${Object.keys(ST).filter(k=>tot[k]).map(k=>chip(ST[k].t,tot[k],'',k)).join('')}</div>`;
+  const by=new Map();all.forEach(i=>{if(!by.has(i.type))by.set(i.type,[]);by.get(i.type).push(i)});
+  [...by.entries()].sort((a,b)=>typeName(a[0]).localeCompare(typeName(b[0]),'he')).forEach(([tid,L])=>{
+    const c={};L.forEach(i=>c[i.status]=(c[i.status]||0)+1);const t=S.types.get(tid);
+    h+=`<div class="sline"><button class="chip tchip${F.type===tid&&!F.status?' on':''}" data-ft="${esc(tid)}" data-fs="">${esc(typeName(tid))}: ${L.length}</button>${statesFor(tid).filter(k=>c[k]).map(k=>chip(ST[k].t,c[k],tid,k)).join('')}${t&&t.desc?`<small>${esc(t.desc)}</small>`:''}</div>`});
+  $('#sum').innerHTML=h;
+}
+$('#sum').onclick=e=>{const b=e.target.closest('[data-ft]');if(!b)return;
+  const t=b.dataset.ft,s=b.dataset.fs;if(F.type===t&&F.status===s){F.type='';F.status=''}else{F.type=t;F.status=s}render();
+  const m=markedBoxes();if(m.size)map.focusSet(m)};
+function renderFilter(){
+  const parts=[];if(F.type)parts.push(typeName(F.type));if(F.status)parts.push(stOf(F.status).t);const q=$('#q').value.trim();if(q)parts.push(`חיפוש ״${q}״`);
+  $('#filter').hidden=!parts.length;
+  const n=[...S.items.values()].filter(matches).length,mb=markedBoxes().size;
+  $('#filterTxt').textContent=`מציג: ${parts.join(' · ')} — ${n} פריטים${mb?`, ${mb} ארגזים מסומנים במפה`:''}`;
+}
+$('#clearF').onclick=()=>{F.type='';F.status='';$('#q').value='';render();map.fit()};
+$('#q').addEventListener('input',()=>{render();const m=markedBoxes();if(m.size&&m.size<=3)map.focusSet(m)});
+
+function boxOptions(sel){
+  const opts=[...S.boxes.entries()].sort((a,b)=>boxLoc(a[0]).localeCompare(boxLoc(b[0]),'he'));
+  return `<option value="">ללא ארגז</option>`+opts.map(([id,b])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(b.name)}</option>`).join('');
+}
+function renderList(){
+  const L=[...S.items.entries()].filter(([,i])=>matches(i))
+    .sort((a,b)=>typeName(a[1].type).localeCompare(typeName(b[1].type),'he')||String(a[1].serial).localeCompare(String(b[1].serial),'he',{numeric:true}));
+  if(!S.items.size){$('#list').innerHTML='<div class="empty">אין עדיין פריטים. הדבק מספרי צ׳ למעלה, בחר סוג ולחץ ״הוסף״.</div>';return}
+  if(!L.length){$('#list').innerHTML='<div class="empty">לא נמצאו פריטים.</div>';return}
+  $('#list').innerHTML=`<div class="it head"><div>סוג</div><div>מספר צ׳</div><div>מצב</div><div>ארגז</div><div>הערה</div><div></div></div>`+
+  L.map(([id,i])=>{const s=stOf(i.status),t=S.types.get(i.type);
+    return `<div class="it" data-id="${esc(id)}">
+    <div class="c-typ" title="${esc(t&&t.desc)}">${esc(typeName(i.type))}</div>
+    <div class="c-ser"><div class="ser">${esc(i.serial)}</div></div>
+    <div class="c-st"><button class="pill${s.dk?' dk':''}" style="background:${s.c}" data-st="${esc(id)}">${s.t}${i.changed?`<small>מ־${heD(i.changed)}</small>`:''}</button></div>
+    <div class="c-box"><select data-box="${esc(id)}" aria-label="ארגז">${boxOptions(i.box)}</select><div class="loc">${esc(boxLoc(i.box))}</div></div>
+    <div class="c-note"><input data-note="${esc(id)}" value="${esc(i.note)}" placeholder="הערה" aria-label="הערה"><button class="btn sm del del2" data-del="${esc(id)}" aria-label="מחק">מחק</button></div>
+    <div class="c-del"><button class="btn sm del" data-del="${esc(id)}" aria-label="מחק פריט">✕</button></div></div>`}).join('');
+}
+$('#list').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.box!=null){const i=S.items.get(t.dataset.box);if(i)put('items',t.dataset.box,{...i,box:t.value})}
+  if(t.dataset.note!=null){const i=S.items.get(t.dataset.note);if(i)put('items',t.dataset.note,{...i,note:t.value.trim().slice(0,200)})}});
+$('#list').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del,i=S.items.get(id);if(!i)return;del('items',id);undoToast(`נמחק ${typeName(i.type)} ${i.serial}`,()=>put('items',id,i));return}
+  const p=e.target.closest('[data-st]');if(p)openPop(p,p.dataset.st);
+  const c=e.target.closest('.c-ser,.c-typ');if(c){const id=c.closest('.it').dataset.id,i=S.items.get(id);if(i&&i.box){selected={kind:'box',id:i.box};renderPanel();map.rebuild();map.focusSet(new Set([i.box]))}}});
+
+/* status popover */
+const pop=$('#pop');let popFor=null;
+function openPop(btn,id){const i=S.items.get(id);if(!i)return;popFor=id;
+  pop.innerHTML=statesFor(i.type).map(k=>`<button class="pill${ST[k].dk?' dk':''}" style="background:${ST[k].c};${k===i.status?'outline:3px solid var(--ink);outline-offset:2px':''}" data-ps="${k}">${ST[k].t}</button>`).join('');
+  pop.hidden=false;const r=btn.getBoundingClientRect();
+  pop.style.top=(scrollY+r.bottom+6)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-178,scrollX+r.left+r.width/2-85))+'px';pop.querySelector('button').focus()}
+pop.onclick=e=>{const b=e.target.closest('[data-ps]');if(!b)return;const i=S.items.get(popFor);pop.hidden=true;if(!i||i.status===b.dataset.ps)return;
+  const hist=[...(i.hist||[]),{s:i.status,d:i.changed||''}].slice(-10);put('items',popFor,{...i,status:b.dataset.ps,changed:today(),hist})};
+document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('[data-st]'))pop.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true});
+
+/* quick add */
+function renderSelects(){
+  const v=$('#qaBox').value;$('#qaBox').innerHTML=boxOptions(v);
+  $('#typeList').innerHTML=[...S.types.values()].map(t=>`<option value="${esc(t.name)}">`).join('');
+}
+function findType(name){const n=name.trim().toLowerCase();for(const[id,t]of S.types)if((t.name||'').trim().toLowerCase()===n)return id;return null}
+function ensureType(name,desc=''){let id=findType(name);if(id)return id;id=uid();put('types',id,{name:name.trim().slice(0,60),desc:desc.trim().slice(0,160),battery:/סוללה|סוללות|battery/i.test(name)});return id}
+$('#qaAdd').onclick=()=>{
+  const ser=[...new Set($('#qaSer').value.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean))];
+  const tn=$('#qaType').value.trim();
+  if(!ser.length){$('#qaMsg').textContent='הדבק לפחות מספר צ׳ אחד.';return}
+  if(!tn){$('#qaMsg').textContent='כתוב את סוג הציוד.';$('#qaType').focus();return}
+  const tid=ensureType(tn),box=$('#qaBox').value,exist=new Set([...S.items.values()].map(i=>String(i.serial)));
+  const dup=ser.filter(s=>exist.has(s)),add=ser.filter(s=>!exist.has(s));
+  add.forEach(s=>put('items',uid(),{type:tid,serial:s.slice(0,40),status:isBat(tid)?'full':'ok',box,note:'',changed:today(),hist:[]}));
+  $('#qaMsg').textContent=`נוספו ${add.length} פריטים${dup.length?` · ${dup.length} כבר קיימים ולא נוספו: ${dup.slice(0,8).join(', ')}${dup.length>8?'…':''}`:''}`;
+  if(add.length)$('#qaSer').value='';
+};
+
+/* types */
+function renderTypes(){
+  const cnt={};for(const i of S.items.values())cnt[i.type]=(cnt[i.type]||0)+1;
+  const L=[...S.types.entries()].sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'','he'));
+  $('#types').innerHTML=L.length?L.map(([id,t])=>`<div class="t" data-tid="${esc(id)}">
+    <input class="tn" data-tf="name" value="${esc(t.name)}" aria-label="שם הסוג">
+    <input class="td" data-tf="desc" value="${esc(t.desc)}" placeholder="הסבר קצר" aria-label="הסבר">
+    <label><input type="checkbox" data-tf="battery"${t.battery?' checked':''}> סוללה</label>
+    <span class="tc" style="color:var(--mute)">${cnt[id]||0} פריטים</span>
+    <button class="btn sm del" data-tdel="${esc(id)}" aria-label="מחק סוג">✕</button></div>`).join('')
+    :'<div class="empty">אין סוגים עדיין. הוסף סוג כאן, או פשוט כתוב סוג חדש בהוספת פריטים.</div>';
+}
+$('#types').addEventListener('change',e=>{const r=e.target.closest('[data-tid]');if(!r)return;const id=r.dataset.tid,t=S.types.get(id);if(!t)return;const f=e.target.dataset.tf;
+  const v=f==='battery'?e.target.checked:e.target.value.trim().slice(0,f==='name'?60:160);if(f==='name'&&!v){e.target.value=t.name;return}put('types',id,{...t,[f]:v})});
+$('#types').addEventListener('click',e=>{const b=e.target.closest('[data-tdel]');if(!b)return;const id=b.dataset.tdel,t=S.types.get(id);if(!t)return;
+  del('types',id);undoToast(`הסוג ״${t.name}״ נמחק`,()=>put('types',id,t))});
+$('#tAdd').onclick=()=>{const n=$('#tName').value.trim();if(!n){$('#tName').focus();return}
+  if(findType(n)){toast('הסוג כבר קיים');return}ensureType(n,$('#tDesc').value);$('#tName').value='';$('#tDesc').value='';toast('הסוג נוסף')};
+
+/* ---------- side panel: box / cabinet ---------- */
+const COLORS=['#2f5fa7','#3f7d3a','#8a5a2b','#c0392b','#e6a700','#5b5f66','#16191c','#e8e1d0'];
+const SIZES=[['s','קטן'],['m','בינוני'],['l','גדול']];
+const STYLES=[['closed','סגור עם מדבקה'],['open','פתוח'],['worn','ברזל שחוק + תיק קשר'],['drum','תוף כבל']];
+const CONTENTS=[['cables','כבלים'],['screen','מסך'],['keyboards','מקלדות'],['phone','טלפון']];
+function renderPanel(){
+  const P=$('#panel');
+  if(selected&&selected.kind==='box'&&S.boxes.has(selected.id)){
+    const id=selected.id,b=S.boxes.get(id),cab=S.cabinets.get(b.cab),inside=[...S.items.values()].filter(i=>i.box===id);
+    P.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${esc(b.name)}</h3><button class="btn sm" data-pc="close">סגור</button></div>
+    <div style="color:var(--mute)">${esc(boxLoc(id))}</div>
+    <h3 style="margin-top:14px">מה בארגז (${inside.length})</h3>
+    <div class="mini">${inside.length?inside.map(i=>{const s=stOf(i.status);return `<div><span>${esc(typeName(i.type))} <b dir="ltr">${esc(i.serial)}</b>${i.note?` <small style="color:var(--mute)">${esc(i.note)}</small>`:''}</span><span><span class="dot" style="background:${s.c}"></span>${s.t}</span></div>`}).join(''):'<div style="color:var(--mute)">הארגז ריק</div>'}</div>
+    <h3 style="margin-top:18px">פרטי הארגז</h3>
+    <label>שם<input data-bf="name" value="${esc(b.name)}"></label>
+    <div class="grid2">
+      <label>ארון<select data-bf="cab">${cabsSorted().map(([cid,c])=>`<option value="${esc(cid)}"${cid===b.cab?' selected':''}>${esc(c.name)}</option>`).join('')}<option value=""${b.cab&&S.cabinets.has(b.cab)?'':' selected'}>ללא ארון</option></select></label>
+      <label>קומה<select data-bf="level">${Array.from({length:maxLevel(cab)},(_,k)=>k+1).map(l=>`<option value="${l}"${l===(b.level||1)?' selected':''}>${levelName(cab,l)}</option>`).join('')}</select></label>
+    </div>
+    <label>סוג ארגז<select data-bf="style">${STYLES.map(([k,t])=>`<option value="${k}"${k===b.style?' selected':''}>${t}</option>`).join('')}</select></label>
+    ${b.style==='open'?`<label style="margin-top:10px">מה רואים בפנים<select data-bf="content">${CONTENTS.map(([k,t])=>`<option value="${k}"${k===b.content?' selected':''}>${t}</option>`).join('')}</select></label>`:''}
+    <label style="margin-top:10px">גודל</label><div class="seg">${SIZES.map(([k,t])=>`<button data-size="${k}" aria-pressed="${k===(b.size||'m')}">${t}</button>`).join('')}</div>
+    <label style="margin-top:10px">צבע</label><div class="sw">${COLORS.map(c=>`<button data-color="${c}" style="background:${c};${c===b.color?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="צבע ${c}"></button>`).join('')}<input type="color" data-bf="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#2f5fa7')}" style="width:52px;min-height:36px;padding:2px" aria-label="צבע אחר"></div>
+    <div class="row" style="margin-top:16px"><button class="btn del" data-pc="delbox" style="border-color:var(--line)">מחק ארגז</button></div>`;
+  }else if(selected&&selected.kind==='cab'&&S.cabinets.has(selected.id)){
+    const id=selected.id,c=S.cabinets.get(id),bx=[...S.boxes.entries()].filter(([,b])=>b.cab===id).sort((a,b)=>(a[1].level||1)-(b[1].level||1));
+    P.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${esc(c.name)}</h3><button class="btn sm" data-pc="close">סגור</button></div>
+    <label>שם הארון<input data-cf="name" value="${esc(c.name)}"></label>
+    <label style="margin-top:10px">סוג ארון<select data-cf="kind"><option value="shelf"${c.kind!=='flam'?' selected':''}>ארון מדפים (4 קומות)</option><option value="flam"${c.kind==='flam'?' selected':''}>ארון צהוב לחומרים דליקים</option></select></label>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-pc="right">הזז ימינה</button><button class="btn sm" data-pc="left">הזז שמאלה</button><button class="btn sm" data-pc="addbox">+ ארגז בארון הזה</button></div>
+    <h3 style="margin-top:16px">ארגזים בארון (${bx.length})</h3>
+    <div class="mini">${bx.length?bx.map(([bid,b])=>`<div><button class="btn sm" data-pick="${esc(bid)}" style="flex:1;text-align:start">${esc(b.name)}</button><span style="color:var(--mute)">${levelName(c,b.level||1)}</span></div>`).join(''):'<div style="color:var(--mute)">אין ארגזים</div>'}</div>
+    <div class="row" style="margin-top:16px"><button class="btn del" data-pc="delcab" style="border-color:var(--line)">מחק ארון</button></div>`;
+  }else{
+    selected=null;
+    P.innerHTML=`<h3>לחץ על ארגז במפה</h3><p style="color:var(--mute);margin-top:0">כדי לראות מה יש בו ולערוך אותו. לחיצה על ארון פותחת את פרטי הארון.</p>
+    <div class="row"><button class="btn pri" data-pc="addbox">+ ארגז חדש</button><button class="btn" data-pc="addcab">+ ארון חדש</button></div>
+    <div class="mini" style="margin-top:14px"><div><span><span class="dot" style="background:var(--ok)"></span>הכל תקין</span><span><span class="dot" style="background:var(--fix)"></span>בתיקון / <span class="dot" style="background:var(--empty)"></span>פרוקה</span></div>
+    <div><span><span class="dot" style="background:var(--miss)"></span>חסר</span><span><span class="dot" style="background:var(--bad)"></span>תקול / פגומה</span></div></div>
+    <p style="color:var(--mute);font-size:15px">הנקודה מעל כל ארגז מראה את המצב הכי גרוע של פריט בתוכו.</p>`;
+  }
+}
+function selectBox(id){selected={kind:'box',id};renderPanel();map.rebuild();if(innerWidth<900)$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#panel').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.bf&&selected){const b=S.boxes.get(selected.id);if(!b)return;let v=t.value;const f=t.dataset.bf;
+    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=b.name;return}}if(f==='level')v=+v;
+    const nb={...b,[f]:v};if(f==='cab'){nb.level=Math.min(nb.level||1,maxLevel(S.cabinets.get(v)))}if(f==='style'&&v==='open'&&!nb.content)nb.content='cables';
+    put('boxes',selected.id,nb)}
+  if(t.dataset.cf&&selected){const c=S.cabinets.get(selected.id);if(!c)return;let v=t.value;if(t.dataset.cf==='name'){v=v.trim().slice(0,40);if(!v){t.value=c.name;return}}
+    put('cabinets',selected.id,{...c,[t.dataset.cf]:v});
+    if(t.dataset.cf==='kind')for(const[bid,b]of S.boxes)if(b.cab===selected.id&&(b.level||1)>maxLevel({kind:v}))put('boxes',bid,{...b,level:maxLevel({kind:v})})}});
+$('#panel').addEventListener('click',e=>{
+  const sz=e.target.closest('[data-size]'),co=e.target.closest('[data-color]'),pk=e.target.closest('[data-pick]'),pc=e.target.closest('[data-pc]');
+  if(sz&&selected){const b=S.boxes.get(selected.id);if(b)put('boxes',selected.id,{...b,size:sz.dataset.size})}
+  if(co&&selected){const b=S.boxes.get(selected.id);if(b)put('boxes',selected.id,{...b,color:co.dataset.color})}
+  if(pk){selectBox(pk.dataset.pick);map.focusSet(new Set([pk.dataset.pick]))}
+  if(!pc)return;const a=pc.dataset.pc;
+  if(a==='close'){selected=null;renderPanel();map.rebuild()}
+  if(a==='addbox'){const cab=selected&&selected.kind==='cab'?selected.id:(cabsSorted()[0]||[''])[0];const id=uid();
+    put('boxes',id,{name:'ארגז '+(S.boxes.size+1),color:'#2f5fa7',size:'m',style:'closed',content:'cables',cab,level:1,t:Date.now()});selectBox(id);setTimeout(()=>$('#panel [data-bf=name]')?.select(),50)}
+  if(a==='addcab'){const id=uid(),mx=Math.max(0,...[...S.cabinets.values()].map(c=>c.order||0));put('cabinets',id,{name:'ארון '+(S.cabinets.size+1),kind:'shelf',order:mx+1});selected={kind:'cab',id};renderPanel();map.rebuild();map.fit()}
+  if(a==='delbox'){const id=selected.id,b=S.boxes.get(id);selected=null;del('boxes',id);undoToast(`הארגז ״${b.name}״ נמחק — הפריטים שבו נשארו ברשימה`,()=>{put('boxes',id,b)})}
+  if(a==='delcab'){const id=selected.id,c=S.cabinets.get(id);selected=null;del('cabinets',id);undoToast(`הארון ״${c.name}״ נמחק — הארגזים שבו עברו לרצפה`,()=>put('cabinets',id,c))}
+  if(a==='right'||a==='left'){const L=cabsSorted(),k=L.findIndex(x=>x[0]===selected.id),j=a==='right'?k-1:k+1;if(j<0||j>=L.length)return;
+    const A=L[k],B=L[j];L.forEach(([cid,c],n)=>{if((c.order||0)!==n+1)put('cabinets',cid,{...c,order:n+1})});
+    const oa=j+1,ob=k+1;put('cabinets',A[0],{...S.cabinets.get(A[0]),order:oa});put('cabinets',B[0],{...S.cabinets.get(B[0]),order:ob})}
+});
+
+/* ---------- toast with undo ---------- */
+let tTimer=null,undoFn=null;
+function toast(t){$('#toastT').textContent=t;$('#toastU').hidden=true;$('#toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').hidden=true,2800)}
+function undoToast(t,fn){undoFn=fn;$('#toastT').textContent=t;$('#toastU').hidden=false;$('#toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},7000)}
+$('#toastU').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('#toast').hidden=true;toast('שוחזר')};
+
+/* ---------- backup ---------- */
+$('#bCopy').onclick=async()=>{
+  const data={app:'warehouse',v:1,date:today()};COLS.forEach(c=>data[c]=[...S[c].entries()].map(([id,v])=>({id,...v})));
+  const txt=JSON.stringify(data,null,1);
+  try{await navigator.clipboard.writeText(txt);toast(`הגיבוי הועתק (${S.items.size} פריטים) — הדבק אותו בקובץ או בהודעה לעצמך`)}
+  catch{$('#bArea').hidden=false;$('#bText').value=txt;$('#bText').select();toast('סמן והעתק את הטקסט שמתחת')}};
+$('#bLoad').onclick=()=>{$('#bArea').hidden=false;$('#bText').value='';$('#bText').focus()};
+$('#bClose').onclick=()=>$('#bArea').hidden=true;
+$('#bFile').onchange=async e=>{const f=e.target.files[0];if(f)$('#bText').value=await f.text();e.target.value=''};
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):(typeof v==='number'?String(v).slice(0,n):'');
+$('#bApply').onclick=()=>{
+  let d;try{d=JSON.parse($('#bText').value)}catch{toast('הטקסט אינו גיבוי תקין');return}
+  if(!d||typeof d!=='object'){toast('הטקסט אינו גיבוי תקין');return}
+  const clean={
+    cabinets:o=>({name:str(o.name,40)||'ארון',kind:o.kind==='flam'?'flam':'shelf',order:+o.order||0}),
+    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:CONTENTS.some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(4,+o.level||1)),t:+o.t||Date.now()}),
+    types:o=>({name:str(o.name,60)||'סוג',desc:str(o.desc,160),battery:!!o.battery}),
+    items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
+  let n=0;COLS.forEach(c=>(Array.isArray(d[c])?d[c]:[]).forEach(o=>{if(o&&typeof o==='object'){put(c,okId(o.id)?o.id:uid(),clean[c](o));n++}}));
+  toast(n?`נטענו ${n} רשומות`:'לא נמצאו נתונים בגיבוי');if(n)$('#bArea').hidden=true};
+
+/* ---------- 3D map ---------- */
+const map={ready:false,objs:[],pick:[],
+  init(){
+    if(!window.THREE||!THREE.OrbitControls){$('#figLoad').textContent='לא ניתן לטעון את המפה התלת־ממדית כרגע. שאר האפליקציה עובדת.';return}
+    const T=THREE,fig=$('#fig');$('#figLoad').remove();
+    const r=this.r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;fig.prepend(r.domElement);
+    const s=this.s=new T.Scene();s.background=new T.Color(0xe9ecee);
+    this.c=new T.PerspectiveCamera(42,1,.05,100);
+    s.add(new T.HemisphereLight(0xffffff,0x8a8f94,.85));
+    const dl=new T.DirectionalLight(0xffffff,.75);dl.position.set(-3,6,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+    Object.assign(dl.shadow.camera,{left:-8,right:8,top:6,bottom:-2});s.add(dl);
+    this.room=new T.Group();s.add(this.room);this.g=new T.Group();s.add(this.g);
+    const ctl=this.ctl=new T.OrbitControls(this.c,r.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-.05;ctl.minDistance=.6;ctl.maxDistance=20;
+    this.ray=new T.Raycaster();let down=null;
+    r.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+    r.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<7)this.click(e);down=null});
+    new ResizeObserver(()=>this.resize()).observe(fig);
+    this.ready=true;this.rebuild();this.resize();this.fit();
+    const clock=new T.Clock();
+    const loop=()=>{requestAnimationFrame(loop);if(document.hidden)return;const t=clock.getElapsedTime();
+      this.hl.forEach(h=>{h.material.opacity=.55+.45*Math.sin(t*5)});ctl.update();r.render(s,this.c)};loop();
+  },
+  resize(){if(!this.ready)return;const f=$('#fig'),w=f.clientWidth,h=f.clientHeight;if(!w||!h)return;this.r.setSize(w,h,false);this.c.aspect=w/h;this.c.updateProjectionMatrix()},
+  mat(c,o={}){return new THREE.MeshStandardMaterial({color:c,roughness:.7,metalness:0,...o})},
+  mesh(geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m},
+  texLabel(text,{w=512,h=128,bg='#fff',fg='#16191c',font=800,border=null}={}){
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');
+    if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}if(border){x.strokeStyle=border;x.lineWidth=10;x.strokeRect(5,5,w-10,h-10)}
+    let fs=h*.6;x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillStyle=fg;
+    do{x.font=`${font} ${fs}px Heebo, sans-serif`;fs-=2}while(x.measureText(text).width>w*.9&&fs>10);
+    x.fillText(text,w/2,h/2+2);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t},
+  sprite(text,scale=.5){const t=this.texLabel(text,{bg:'rgba(255,255,255,.92)',w:512,h:110});
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(scale*4.65,scale,1);sp.renderOrder=5;return sp},
+  clear(){this.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.dispose()})}});this.g.clear();this.pick=[];this.hl=[]},
+  /* cabinets */
+  shelfCab(c,id){const T=THREE,G=new T.Group(),W=1.6,D=.6,LH=.52,H=4*LH+.1;
+    const steel=this.mat(0x8d949a,{metalness:.55,roughness:.45}),dark=this.mat(0x6d7379,{metalness:.5,roughness:.5});
+    const post=new T.BoxGeometry(.045,H,.045);[[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>G.add(this.mesh(post,dark,a*(W/2-.02),H/2,b*(D/2-.02))));
+    const deck=new T.BoxGeometry(W,.03,D);for(let l=0;l<=4;l++)G.add(this.mesh(deck,steel,0,.06+l*LH,0));
+    const lip=new T.BoxGeometry(W,.05,.015);for(let l=0;l<=4;l++)G.add(this.mesh(lip,dark,0,.06+l*LH,D/2));
+    const back=this.mesh(new T.BoxGeometry(W,H,.01),this.mat(0x9aa1a7,{metalness:.4,roughness:.6}),0,H/2,-D/2+.005);G.add(back);
+    for(let l=1;l<=4;l++){const p=new T.Mesh(new T.PlaneGeometry(.22,.08),new T.MeshBasicMaterial({map:this.texLabel(String(l),{w:128,h:48,bg:'#fff'})}));p.position.set(W/2-.16,.06+(l-1)*LH-.005,D/2+.009);p.position.y=.06+(l-1)*LH;p.position.z=D/2+.01;p.position.y-=.0;G.add(p)}
+    G.traverse(o=>o.userData.cab=id);
+    return{G,W,D,H,levelY:l=>.06+(l-1)*LH+.015,levelW:W-.08,levelH:l=>l===4?.7:LH-.04,top:H,label:H+.2}},
+  flamCab(c,id){const T=THREE,G=new T.Group(),W=1.15,D=.55,H=1.45,t=.03;
+    const y=this.mat(0xf2c200,{metalness:.25,roughness:.45}),yi=this.mat(0xe0b400,{metalness:.2,roughness:.6});
+    G.add(this.mesh(new T.BoxGeometry(W,t,D),y,0,t/2,0));G.add(this.mesh(new T.BoxGeometry(W,t,D),y,0,H-t/2,0));
+    G.add(this.mesh(new T.BoxGeometry(t,H,D),y,-W/2+t/2,H/2,0));G.add(this.mesh(new T.BoxGeometry(t,H,D),y,W/2-t/2,H/2,0));
+    G.add(this.mesh(new T.BoxGeometry(W,H,t),yi,0,H/2,-D/2+t/2));
+    const mid=H/2;G.add(this.mesh(new T.BoxGeometry(W-2*t,.02,D-t),yi,0,mid,0));
+    G.add(this.mesh(new T.BoxGeometry(W-2*t,.04,.04),yi,0,.08,D/2-.05));
+    const lab=this.texLabel('חומרים דליקים',{w:512,h:150,bg:'#f2c200',fg:'#c0161d',border:'#c0161d'});
+    [[-1,-1.85],[1,1.85]].forEach(([s,ang])=>{const piv=new T.Group();piv.position.set(s*W/2,0,D/2);piv.rotation.y=ang;
+      const dw=W/2-.005,door=this.mesh(new T.BoxGeometry(dw,H-.02,.025),y,-s*dw/2,H/2,.012);piv.add(door);
+      const lp=new T.Mesh(new T.PlaneGeometry(dw*.8,dw*.8*150/512),new T.MeshBasicMaterial({map:lab}));lp.position.set(-s*dw/2,H*.62,.026);piv.add(lp);
+      const hd=this.mesh(new T.BoxGeometry(.02,.14,.03),this.mat(0x222222,{metalness:.6}),-s*(dw-.06),H/2,.04);piv.add(hd);G.add(piv)});
+    G.traverse(o=>o.userData.cab=id);
+    return{G,W,D,H,levelY:l=>l===1?t:l===2?mid+.01:H,levelW:l=>l===3?W-.02:W-2*t-.04,levelH:l=>l===3?.6:mid-t-.03,top:H,label:H+.75}},
+  /* boxes */
+  sticker(text,w,h){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:this.texLabel(text,{w:512,h:Math.round(512*h/w)||128,bg:'#fbfbf7'})}));return p},
+  buildBox(b,dims,avH=1){const T=THREE,G=new T.Group(),[w,h,d]=dims,col=new T.Color(/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#2f5fa7');let top=h;
+    const st=b.style||'closed';
+    if(st==='closed'){
+      G.add(this.mesh(new T.BoxGeometry(w,h*.86,d),this.mat(col),0,h*.43,0));
+      G.add(this.mesh(new T.BoxGeometry(w*1.02,h*.15,d*1.02),this.mat(col.clone().multiplyScalar(.82)),0,h*.925,0));
+      const s=this.sticker(b.name,w*.78,Math.min(h*.36,w*.78*.3));s.position.set(0,h*.45,d/2+.002);G.add(s);
+    }else if(st==='open'){
+      const m=this.mat(col),th=.012;
+      G.add(this.mesh(new T.BoxGeometry(w,th,d),m,0,th/2,0));
+      G.add(this.mesh(new T.BoxGeometry(w,h,th),m,0,h/2,d/2-th/2));G.add(this.mesh(new T.BoxGeometry(w,h,th),m,0,h/2,-d/2+th/2));
+      G.add(this.mesh(new T.BoxGeometry(th,h,d),m,w/2-th/2,h/2,0));G.add(this.mesh(new T.BoxGeometry(th,h,d),m,-w/2+th/2,h/2,0));
+      const s=this.sticker(b.name,w*.7,Math.min(h*.3,w*.7*.3));s.position.set(0,h*.5,d/2+.002);G.add(s);
+      const k=b.content||'cables',blk=this.mat(0x1c1e21,{roughness:.5});
+      if(k==='cables'){[0x1c1e21,0x2b59c3,0x1c1e21,0xd0d0d0].forEach((c,n)=>{const tor=this.mesh(new T.TorusGeometry(Math.min(w,d)*.3,.016,8,28),this.mat(c,{roughness:.4}),(n%2?.04:-.04)*w,h*.25+n*.035,(n%2?-.03:.03));tor.rotation.x=Math.PI/2+(n-1.5)*.18;G.add(tor)});top=h+.03}
+      if(k==='screen'){const sc=new T.Group();sc.add(this.mesh(new T.BoxGeometry(w*.85,h*1.15,.03),blk));
+        const face=new T.Mesh(new T.PlaneGeometry(w*.78,h*1.0),this.mat(0x24364f,{roughness:.2,metalness:.3,emissive:0x0b1626}));face.position.z=.016;sc.add(face);
+        sc.position.set(0,h*.62,-d*.12);sc.rotation.x=-.18;G.add(sc);top=h*1.22}
+      if(k==='keyboards'){for(let n=0;n<4;n++){const kb=this.mesh(new T.BoxGeometry(w*.86,.028,d*.36),this.mat(n%2?0x2a2d31:0x3a3e43),0,h*.2+n*.05,(n%2?.06:-.07)*d);kb.rotation.x=n%2?-.5:.35;kb.rotation.z=(n-1.5)*.05;G.add(kb)}top=h+.05}
+      if(k==='phone'){const ph=new T.Group();ph.add(this.mesh(new T.BoxGeometry(w*.42,.07,d*.36),this.mat(0x2a2d31),0,.035,0));
+        const hs=this.mesh(new T.CapsuleGeometry(.022,w*.3,4,8),blk,0,.095,0);hs.rotation.z=Math.PI/2;ph.add(hs);
+        ph.position.set(0,h*.45,0);ph.rotation.x=-.25;G.add(ph);top=h*.7}
+    }else if(st==='worn'){
+      const iron=this.mat(col.clone().lerp(new T.Color(0x4a4036),.6),{metalness:.6,roughness:.9}),edge=this.mat(0x2e2a26,{metalness:.7,roughness:.6});
+      G.add(this.mesh(new T.BoxGeometry(w,h,d),iron,0,h/2,0));
+      [-1,1].forEach(s=>{G.add(this.mesh(new T.BoxGeometry(.025,h*1.01,d*1.01),edge,s*(w/2-.012),h/2,0))});
+      G.add(this.mesh(new T.BoxGeometry(w*1.01,.025,d*1.01),edge,0,h-.012,0));
+      const rust=this.mat(0x8a4a22,{roughness:1});[[-.25,.3,.08],[.2,.7,.06],[.3,.25,.05]].forEach(([x,y,r])=>{const p=new T.Mesh(new T.CircleGeometry(r*w,12),rust);p.position.set(x*w,y*h,d/2+.002);G.add(p)});
+      const s=this.sticker(b.name,w*.6,Math.min(h*.25,w*.6*.3));s.position.set(0,h*.5,d/2+.003);G.add(s);
+      const bag=this.mat(0x5b6640,{roughness:.95}),bw=w*.62,bh=Math.max(.05,Math.min(.2,h*.6,(avH-h)*.55)),bd=d*.55;
+      G.add(this.mesh(new T.BoxGeometry(bw,bh,bd),bag,-w*.08,h+bh/2,0));
+      G.add(this.mesh(new T.BoxGeometry(bw*.9,bh*.35,.03),this.mat(0x4b5535,{roughness:.95}),-w*.08,h+bh*.55,bd/2+.01));
+      const strap=this.mesh(new T.TorusGeometry(bw*.32,.01,6,20,Math.PI),this.mat(0x3c4430),-w*.08,h+bh,0);strap.rotation.y=Math.PI/2;G.add(strap);
+      const ant=this.mesh(new T.CylinderGeometry(.006,.006,bh*.8,6),blkMat(),-w*.08+bw*.4,h+bh+bh*.4-.02,-bd*.3);G.add(ant);
+      top=h+bh*1.8;
+    }else{
+      const D2=Math.min(.42,Math.max(h,d)),R=D2/2,flange=this.mat(col,{roughness:.8}),core=this.mat(0x18191b,{roughness:.5});
+      [-1,1].forEach(s=>{const f=this.mesh(new T.CylinderGeometry(R,R,.025,28),flange,s*(w/2-.0125),R,0);f.rotation.z=Math.PI/2;G.add(f)});
+      const cr=this.mesh(new T.CylinderGeometry(R*.7,R*.7,w-.05,24),core,0,R,0);cr.rotation.z=Math.PI/2;G.add(cr);
+      for(let n=0;n<6;n++){const tr=this.mesh(new T.TorusGeometry(R*.7,.012,6,24),this.mat(0x2a2c30),-w/2+.05+n*(w-.1)/5,R,0);tr.rotation.y=Math.PI/2;G.add(tr)}
+      const s=this.sticker(b.name,Math.min(w*.6,.3),Math.min(w*.6,.3)*.3);s.position.set(0,R+R*.1,R*.7+.003);G.add(s);
+      top=D2;
+    }
+    return{G,top}},
+  dims(b){return{s:[.3,.2,.28],m:[.42,.28,.38],l:[.56,.36,.5]}[b.size||'m']},
+  rebuild(){if(!this.ready)return;const T=THREE;this.clear();
+    const marked=markedBoxes(),cabs=cabsSorted(),gap=.45,built=[];
+    cabs.forEach(([id,c])=>built.push({id,c,...(c.kind==='flam'?this.flamCab(c,id):this.shelfCab(c,id))}));
+    const total=built.reduce((s,x)=>s+x.W,0)+gap*Math.max(0,built.length-1);let x=total/2;
+    built.forEach(B=>{B.x=x-B.W/2;x-=B.W+gap;B.G.position.set(B.x,0,B.D/2+.05);this.g.add(B.G);
+      const lb=this.sprite(B.c.name,.17);lb.position.set(B.x,B.label,B.D/2);this.g.add(lb);this.pick.push(...B.G.children)});
+    this.buildRoom(Math.max(total,2));
+    // boxes
+    const groups=new Map(),floor=[];
+    for(const[id,b]of S.boxes){const B=built.find(q=>q.id===b.cab);if(!B){floor.push([id,b]);continue}
+      const l=Math.min(b.level||1,maxLevel(B.c));const k=b.cab+'|'+l;if(!groups.has(k))groups.set(k,{B,l,L:[]});groups.get(k).L.push([id,b])}
+    const place=(L,cx,y,z,avail,maxD,avH=1)=>{L.sort((a,b)=>(a[1].t||0)-(b[1].t||0));
+      const ds=L.map(([,b])=>this.dims(b)),g=.03,tw=ds.reduce((s,d)=>s+d[0],0)+g*(L.length-1),sc=Math.min(1,avail/tw,maxD/Math.max(...ds.map(d=>d[2])),(avH-.03)/Math.max(...ds.map(d=>d[1])));
+      let px=cx+tw*sc/2;
+      L.forEach(([id,b],n)=>{const dm=ds[n].map(v=>v*sc);const{G,top}=this.buildBox(b,dm,avH);px-=dm[0]/2;G.position.set(px,y,z);px-=dm[0]/2+g*sc;
+        G.traverse(o=>o.userData.box=id);this.g.add(G);this.pick.push(G);
+        const w=worstOf(id);
+        if(w){const dot=new T.Mesh(new T.SphereGeometry(.045,16,12),new T.MeshBasicMaterial({color:w.c}));dot.position.set(0,top+.07,0);dot.userData.box=id;G.add(dot);
+          const ring=new T.Mesh(new T.RingGeometry(.045,.058,20),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));ring.position.copy(dot.position);ring.lookAt(0,top+.07,5);G.add(ring)}
+        const isSel=selected&&selected.kind==='box'&&selected.id===id;
+        if(marked.has(id)||isSel){const bb=new T.Box3().setFromObject(G),sz=bb.getSize(new T.Vector3()),ct=bb.getCenter(new T.Vector3());
+          const ln=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(sz.x+.04,sz.y+.04,sz.z+.04)),new T.LineBasicMaterial({color:isSel?0x2f7de1:0xff5a00,transparent:true,depthTest:false}));
+          ln.position.copy(ct);ln.renderOrder=4;this.g.add(ln);if(marked.has(id))this.hl.push(ln);else ln.material.opacity=1}
+      })};
+    for(const{B,l,L}of groups.values()){const avail=typeof B.levelW==='function'?B.levelW(l):B.levelW;
+      place(L,B.x,B.levelY(l),B.D/2+.05+(B.c.kind==='flam'&&l<3?-.02:0),avail,B.D-.06,B.levelH(l))}
+    if(floor.length)place(floor,0,0,1.3,Math.max(total,2),.6);
+    this.bounds={w:Math.max(total,2),h:Math.max(2.2,...built.map(b=>b.label+.15))};
+  },
+  buildRoom(w){const T=THREE;this.room.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()});this.room.clear();
+    const fl=this.mesh(new T.PlaneGeometry(w+3,4.5),this.mat(0xc9ccc8,{roughness:.95}),0,0,1.9);fl.rotation.x=-Math.PI/2;fl.castShadow=false;this.room.add(fl);
+    const wall=this.mat(0xf1efe9,{roughness:1}),wb=this.mesh(new T.PlaneGeometry(w+3,3),wall,0,1.5,0);wb.castShadow=false;this.room.add(wb);
+    [-1,1].forEach(s=>{const sw=this.mesh(new T.PlaneGeometry(4.5,3),wall,s*(w/2+1.5),1.5,1.9);sw.rotation.y=-s*Math.PI/2;sw.castShadow=false;this.room.add(sw)});
+    const base=this.mesh(new T.BoxGeometry(w+3,.1,.02),this.mat(0x7d858c),0,.05,.01);this.room.add(base)},
+  fit(){if(!this.ready)return;const b=this.bounds||{w:3,h:2.2},asp=this.c.aspect||1.5,f=Math.tan(this.c.fov*Math.PI/360);
+    const dist=Math.max(b.h*.75/f,(b.w*.6)/(f*asp))+.8;this.ctl.target.set(0,b.h*.42,.4);this.c.position.set(0,b.h*.62,dist);this.ctl.update()},
+  focusSet(set){if(!this.ready||!set.size)return;const T=THREE,bb=new T.Box3();
+    this.g.children.forEach(o=>{if(o.userData.box&&set.has(o.userData.box)&&o.type==='Group')bb.expandByObject(o)});if(bb.isEmpty())return;
+    const ct=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,.5);
+    this.ctl.target.copy(ct);this.c.position.set(ct.x,ct.y+r*.5+.3,ct.z+r*1.6+1.2);this.ctl.update()},
+  click(e){const T=THREE,b=this.r.domElement.getBoundingClientRect();
+    this.ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.c);
+    const h=this.ray.intersectObjects(this.pick,true).find(x=>x.object.userData.box||x.object.userData.cab);if(!h)return;
+    if(h.object.userData.box)selectBox(h.object.userData.box);else{selected={kind:'cab',id:h.object.userData.cab};renderPanel();this.rebuild();if(innerWidth<900)$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}}
+};
+function blkMat(){return map.mat(0x1c1e21,{roughness:.5})}
+map.hl=[];
+$('#fitBtn').onclick=()=>map.fit();
+
+/* ---------- start ---------- */
+render();connect();
+const fontReady=document.fonts?Promise.race([document.fonts.load('800 40px Heebo'),sleep(2500)]):Promise.resolve();
+fontReady.then(()=>{map.init()});
+}
+</script>
+</body>
+</html>
