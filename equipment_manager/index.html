@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>עוזר ציוד ומחסן</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quartermaster's working tool — calm, exact, fast on a phone.
+   IDEA: the signed equipment ledger (טופס חתימה) and the warehouse tag.
+   PICTURE: the live alert board on top, and a 3D model of the real racks.
+   COLOUR and TYPE: black and white plus one field of mint; Rubik + Heebo.
+   LAYOUT: one column on a phone, tabs along the top, big tap targets. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1112);--ink:light-dark(#15181c,#eef1f2);--mute:light-dark(#5d646c,#9aa3ab);
+--line:light-dark(#e3e6e9,#262b2f);--card:light-dark(#f6f7f8,#171a1c);--mint:light-dark(#b8f5d0,#b8f5d0);--mintInk:#0d3b23;
+--red:light-dark(#c62828,#ff6b6b);--amber:light-dark(#a15c00,#ffb547);--blue:light-dark(#1f5fbf,#7fb0ff);--green:light-dark(#1b7a43,#5fd48e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Heebo,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,5vw,40px)}h2{font-size:22px;margin-bottom:12px}h3{font-size:17px}
+header{background:var(--mint);color:var(--mintInk);padding:18px max(4vw,14px) 0}
+.top{display:flex;gap:12px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+.sync{font-size:13px;opacity:.8}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+nav button{flex:none;border:0;background:transparent;color:var(--mintInk);font:500 15px Heebo;padding:12px 14px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav .badge{display:inline-block;background:#c62828;color:#fff;border-radius:99px;font-size:12px;padding:0 7px;margin-inline-start:6px}
+main{padding:20px max(4vw,14px) 60px;max-width:1240px;margin:auto}
+section[hidden]{display:none}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Heebo;min-height:44px;padding:8px 16px;border-radius:10px;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.ok{background:var(--green);color:#fff;border-color:transparent}.btn.bad{background:var(--red);color:#fff;border-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2d9c5c;outline-offset:2px}
+input,select,textarea{font:16px Heebo;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+label{display:block;font-size:14px;color:var(--mute)}label>input,label>select,label>textarea{margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-bottom:22px}
+.kpi{background:var(--card);border-radius:14px;padding:14px 16px;cursor:pointer;border:0;text-align:start;color:var(--ink);font:inherit}
+.kpi b{display:block;font:700 clamp(28px,6vw,40px) Rubik;line-height:1.1}.kpi span{font-size:14px;color:var(--mute)}
+.kpi.r b{color:var(--red)}.kpi.a b{color:var(--amber)}.kpi.b b{color:var(--blue)}.kpi.g b{color:var(--green)}
+.alerts{display:grid;gap:8px}
+.al{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:var(--card);border-inline-start:5px solid var(--mute)}
+.al.r{border-color:var(--red)}.al.a{border-color:var(--amber)}.al.b{border-color:var(--blue)}
+.al small{display:block;color:var(--mute);font-size:13px}
+.list{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;align-items:center}
+.it .meta{font-size:13px;color:var(--mute)}.it .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;margin-inline-end:4px;background:var(--card);border:1px solid var(--line)}
+.tag.r{color:var(--red);border-color:currentColor}.tag.a{color:var(--amber);border-color:currentColor}.tag.b{color:var(--blue);border-color:currentColor}.tag.g{color:var(--green);border-color:currentColor}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+.bar{height:10px;background:var(--card);border-radius:99px;overflow:hidden;margin:8px 0 14px}.bar i{display:block;height:100%;background:var(--green)}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:12px;z-index:20}
+.modal[hidden]{display:none}
+.sheet{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;width:min(640px,100%);max-height:92vh;overflow:auto}
+.sheet .row.end{justify-content:flex-start;margin-top:16px}
+.toast{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.wh{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.fig{position:relative;min-height:min(70vh,560px);border-radius:14px;overflow:hidden;background:light-dark(#eef2f1,#14181a)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.panel{background:var(--card);border-radius:14px;padding:14px;max-height:min(70vh,560px);overflow:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:start}
+@media(max-width:820px){.wh{grid-template-columns:1fr}.panel{max-height:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>עוזר ציוד ומחסן</h1><div class="sync" id="sync">טוען…</div></div>
+    <button class="btn pri" id="addBtn" style="background:var(--mintInk);border-color:var(--mintInk);color:#fff">+ פריט חדש</button>
+  </div>
+  <nav role="tablist" id="tabs">
+    <button data-t="dash" aria-selected="true">לוח התראות<span class="badge" id="nb" hidden></span></button>
+    <button data-t="inv">הציוד שלי</button>
+    <button data-t="count">ספירה</button>
+    <button data-t="lend">החתמות</button>
+    <button data-t="wh">מחסן תלת־ממדי</button>
+    <button data-t="set">הגדרות וגיבוי</button>
+  </nav>
+</header>
+<main>
+  <section id="dash">
+    <div class="kpis" id="kpis"></div>
+    <h2>מה דורש טיפול</h2>
+    <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section id="inv" hidden>
+    <div class="row" style="margin-bottom:12px">
+      <input id="q" placeholder="חיפוש: שם, צ׳/מס״ד, מק״ט, מחזיק…" style="flex:3 1 220px">
+      <select id="fCat" style="flex:1 1 120px"><option value="">כל הקטגוריות</option></select>
+      <select id="fSt" style="flex:1 1 140px">
+        <option value="">כל המצבים</option><option value="due">לספירה</option><option value="lent">מוחתם</option>
+        <option value="missing">חסר</option><option value="broken">תקול / בתיקון</option><option value="low">מתחת למינימום</option>
+      </select>
+    </div>
+    <div class="meta" id="invCount" style="color:var(--mute);font-size:14px;margin-bottom:8px"></div>
+    <div class="list" id="invList"></div>
+  </section>
+
+  <section id="count" hidden>
+    <div id="countIdle">
+      <h2>ספירת מלאי</h2>
+      <p style="color:var(--mute);margin-top:0">בחר מה לספור. בזמן הספירה אפשר להקליד או לסרוק צ׳/מס״ד — הפריט יסומן כ״נמצא״ אוטומטית.</p>
+      <div class="grid" style="max-width:720px">
+        <label>היקף הספירה<select id="cScope"><option value="due">רק פריטים שהגיע מועד ספירתם</option><option value="all">כל הציוד</option><option value="sens">רק פריטים רגישים</option><option value="rack">מדף מסוים</option></select></label>
+        <label id="cRackL" hidden>מדף<select id="cRack"></select></label>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn pri" id="cStart">התחל ספירה</button></div>
+      <h2 style="margin-top:30px">היסטוריית ספירות</h2>
+      <div class="scroll"><table id="cHist"></table></div>
+    </div>
+    <div id="countRun" hidden>
+      <div class="row" style="justify-content:space-between"><h2 id="cTitle">ספירה פעילה</h2><div class="row"><button class="btn" id="cCancel">בטל</button><button class="btn pri" id="cDone">סיים ושמור</button></div></div>
+      <div class="bar"><i id="cBar" style="width:0"></i></div>
+      <input id="cScan" placeholder="סרוק / הקלד צ׳ או מס״ד ולחץ Enter" autocomplete="off">
+      <div class="list" id="cList" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="lend" hidden>
+    <h2>ציוד מוחתם אצל אחרים</h2>
+    <div class="list" id="lendList"></div>
+  </section>
+
+  <section id="wh" hidden>
+    <div class="row" style="margin-bottom:8px">
+      <input id="whQ" placeholder="חפש פריט במחסן…" style="flex:2 1 200px">
+      <select id="whColor" style="flex:1 1 160px"><option value="state">צבע לפי מצב</option><option value="cat">צבע לפי קטגוריה</option></select>
+      <button class="btn" id="whReset">איפוס מבט</button>
+    </div>
+    <div class="legend" id="whLegend"></div>
+    <div class="wh">
+      <div class="fig" id="fig"><div class="load" id="figLoad">טוען מודל תלת־ממדי…</div></div>
+      <div class="panel" id="whPanel"><h3>בחר פריט או מדף</h3><p style="color:var(--mute)">לחץ על קופסה במחסן כדי לראות פרטים. גרירה מסובבת, צביטה/גלגלת מקרבת.</p></div>
+    </div>
+  </section>
+
+  <section id="set" hidden>
+    <h2>מחזורי ספירה והתראות</h2>
+    <div class="grid" style="max-width:820px">
+      <label>ספירה רגילה כל (ימים)<input type="number" id="sCycle" min="1"></label>
+      <label>פריט רגיש/מסווג כל (ימים)<input type="number" id="sSens" min="1"></label>
+      <label>התרעה מוקדמת (ימים לפני)<input type="number" id="sWarn" min="0"></label>
+    </div>
+    <h2 style="margin-top:28px">מדפים במחסן</h2>
+    <p style="color:var(--mute);margin-top:0">כל מדף מופיע במודל התלת־ממדי. ״שורה״ קובעת באיזה מעבר הוא עומד.</p>
+    <div class="scroll"><table id="rackTbl"></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="rackAdd">+ הוסף מדף</button><button class="btn pri" id="setSave">שמור הגדרות</button></div>
+    <h2 style="margin-top:28px">קטגוריות</h2>
+    <label style="max-width:620px">מופרדות בפסיק<input id="sCats"></label>
+    <h2 style="margin-top:28px">גיבוי וייבוא</h2>
+    <div class="row">
+      <button class="btn" id="expCsv">ייצוא לאקסל (CSV)</button>
+      <button class="btn" id="expJson">גיבוי מלא (JSON)</button>
+      <label class="btn" style="display:inline-flex;align-items:center;color:var(--ink)">ייבוא קובץ<input type="file" id="imp" accept=".json,.csv" hidden></label>
+      <button class="btn" id="sample">טען נתוני דוגמה</button>
+      <button class="btn bad" id="wipe">מחק הכל</button>
+    </div>
+    <p style="color:var(--mute);font-size:14px">ייבוא CSV: שורה ראשונה עם כותרות כמו בקובץ הייצוא (שם, קטגוריה, סוג, מק״ט, צ׳/מס״ד, כמות…). הנתונים נשמרים בחשבון Claude שלך ופרטיים לך בלבד.</p>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const heD=s=>{const d=parseD(s);return d?`${d.getDate()}.${d.getMonth()+1}.${String(d.getFullYear()).slice(2)}`:'—'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)};
+
+const DEF={cycle:30,sens:7,warn:3,cats:['מחשוב','קשר','רשת','ציוד היקפי','מתכלים'],
+  racks:[{id:'A',name:'מדף A',shelves:4,row:1},{id:'B',name:'מדף B',shelves:4,row:1},{id:'C',name:'מדף C',shelves:4,row:1},{id:'D',name:'מדף D',shelves:3,row:2},{id:'E',name:'מדף E',shelves:3,row:2}],log:[]};
+let items=new Map(), meta=structuredClone(DEF);
+const LS='eqm.v1';
+
+/* ---------- storage: Claude db (private per user) with local fallback ---------- */
+let db=null,base=null,itemsCol=null,metaRef=null;
+const chains={};
+const queue=(k,fn)=>(chains[k]=(chains[k]||Promise.resolve()).then(fn).catch(e=>{console.error(e);if(e&&e.code==='quota_exceeded')toast('המקום בשמירה מלא — מחק פריטים ישנים');else setSync('שגיאה בשמירה — נשמר במכשיר בלבד')}));
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({items:[...items.values()],meta}))}catch{}};
+const loadLocal=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){items=new Map(d.items.map(i=>[i.id,i]));meta={...structuredClone(DEF),...d.meta}}}catch{}};
+const setSync=t=>$('#sync').textContent=t;
+function putItem(it){it.updated=Date.now();items.set(it.id,it);saveLocal();render();if(itemsCol)queue(it.id,()=>itemsCol.doc(it.id).set(it))}
+function delItem(id){items.delete(id);saveLocal();render();if(itemsCol)queue(id,()=>itemsCol.doc(id).delete())}
+function putMeta(){saveLocal();render();if(metaRef)queue('meta',()=>metaRef.set(meta))}
+
+async function connect(){
+  loadLocal();render();setSync('שמור במכשיר זה');
+  try{
+    const w=window.claude;if(!w||!w.use){return}
+    const [d,u]=await Promise.all([w.use('db'),w.use('user')]);
+    const id=u&&await u.id();
+    if(!d||!id){setSync('שמור במכשיר זה בלבד (לא מחובר)');return}
+    db=d;base=db.doc('data/users/'+id+'/inventory');metaRef=base;itemsCol=base.collection('items');
+    setSync('מתחבר לשמירה בענן…');
+    const timer=setTimeout(()=>setSync('השמירה בענן לא זמינה כרגע — עובד מהמכשיר'),10000);
+    let first=true;
+    metaRef.onSnapshot(s=>{if(s.exists){meta={...structuredClone(DEF),...structuredClone(s.data())};saveLocal();render()}},e=>console.warn(e));
+    itemsCol.onSnapshot(s=>{
+      if(!s.metadata.fromCache){clearTimeout(timer);setSync('✓ מסונכרן לחשבון שלך')}
+      if(first&&!s.metadata.fromCache){first=false;
+        if(s.empty&&items.size){for(const it of items.values())queue(it.id,()=>itemsCol.doc(it.id).set(it));queue('meta',()=>metaRef.set(meta));return}
+      }
+      if(s.metadata.fromCache&&s.empty)return;
+      items=new Map(s.docs.map(x=>[x.id,structuredClone(x.data())]));saveLocal();render();
+    },e=>{clearTimeout(timer);setSync('השמירה בענן נכשלה — עובד מהמכשיר');console.warn(e)});
+  }catch(e){console.warn(e)}
+}
+
+/* ---------- alert logic ---------- */
+const today=()=>ymd();
+const cycleOf=it=>it.sensitive?+meta.sens:+meta.cycle;
+function countState(it){
+  if(!it.lastCount)return{due:true,days:null};
+  const left=cycleOf(it)-daysBetween(it.lastCount,today());
+  return{due:left<0,soon:left>=0&&left<=+meta.warn,left};
+}
+function flags(it){
+  const f=[];const c=countState(it);
+  if(it.missing)f.push(['r','חסר בספירה']);
+  if(it.holder&&it.due&&it.due<today())f.push(['r','איחור בהחזרה']);
+  if(c.due)f.push(['a',it.lastCount?'עבר מועד ספירה':'לא נספר מעולם']);else if(c.soon)f.push(['a',`לספירה בעוד ${c.left} ימים`]);
+  if(it.status==='תקול'||it.status==='בתיקון')f.push(['a',it.status]);
+  if(it.min&&+it.qty<+it.min)f.push(['a','מתחת למינימום']);
+  if(it.holder)f.push(['b','מוחתם: '+it.holder]);
+  if(it.sensitive)f.push(['','רגיש']);
+  return f;
+}
+const rackName=id=>(meta.racks.find(r=>r.id===id)||{}).name||'';
+const locTxt=it=>it.rack?`${rackName(it.rack)||it.rack} · קומה ${it.shelf||1}`:'ללא מיקום';
+
+/* ---------- render ---------- */
+let tab='dash';
+function render(){
+  const all=[...items.values()];
+  const lent=all.filter(i=>i.holder), late=lent.filter(i=>i.due&&i.due<today());
+  const due=all.filter(i=>countState(i).due), soon=all.filter(i=>countState(i).soon);
+  const miss=all.filter(i=>i.missing), broken=all.filter(i=>i.status==='תקול'||i.status==='בתיקון');
+  const low=all.filter(i=>i.min&&+i.qty<+i.min);
+  const urgent=late.length+miss.length+due.length;
+  $('#nb').hidden=!urgent;$('#nb').textContent=urgent;
+  $('#kpis').innerHTML=[
+    ['g',all.reduce((s,i)=>s+(+i.qty||1),0),'יחידות חתומות עליך','inv:'],
+    ['a',due.length,'לספירה עכשיו','inv:due'],
+    ['r',miss.length,'חסרים','inv:missing'],
+    ['b',lent.length,'מוחתמים לאחרים','lend'],
+    ['r',late.length,'באיחור החזרה','lend'],
+    ['a',broken.length,'תקולים / בתיקון','inv:broken']
+  ].map(([c,n,l,go])=>`<button class="kpi ${c}" data-go="${go}"><b>${n}</b><span>${l}</span></button>`).join('');
+  const A=[];
+  miss.forEach(i=>A.push(['r',i,`חסר בספירה האחרונה (${heD(i.lastCount)})`,'עדכן']));
+  late.forEach(i=>A.push(['r',i,`אצל ${i.holder} — היה צריך לחזור ב־${heD(i.due)} (${daysBetween(i.due,today())} ימי איחור)`,'החזר']));
+  due.forEach(i=>A.push(['a',i,i.lastCount?`נספר לאחרונה ${heD(i.lastCount)} — עבר מחזור ${cycleOf(i)} ימים`:'עוד לא נספר אף פעם','ספור']));
+  soon.forEach(i=>A.push(['a',i,`ספירה בעוד ${countState(i).left} ימים`,'ספור']));
+  low.forEach(i=>A.push(['a',i,`כמות ${i.qty} — מינימום ${i.min}`,'ערוך']));
+  broken.forEach(i=>A.push(['b',i,i.status+(i.notes?' — '+i.notes:''),'ערוך']));
+  $('#alerts').innerHTML=A.length?A.slice(0,60).map(([c,i,t,b])=>`<div class="al ${c}"><div><b>${esc(i.name)}</b> <span class="tag">${esc(i.serial||i.sku||'')}</span><small>${esc(t)} · ${esc(locTxt(i))}</small></div><button class="btn sm" data-act="${b}" data-id="${esc(i.id)}">${b}</button></div>`).join('')
+    :all.length?'<div class="empty">הכל מסודר — אין התראות פתוחות.</div>':'<div class="empty">עוד אין ציוד. לחץ ״+ פריט חדש״, ייבא קובץ, או טען נתוני דוגמה בלשונית ההגדרות.</div>';
+  renderInv();renderLend();renderHist();
+  const cs=$('#fCat'),v=cs.value;cs.innerHTML='<option value="">כל הקטגוריות</option>'+meta.cats.map(c=>`<option>${esc(c)}</option>`).join('');cs.value=v;
+  $('#cRack').innerHTML=meta.racks.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  if(tab==='wh'&&wh.ready)wh.build();
+}
+function itemRow(i,acts){
+  const f=flags(i);
+  return `<div class="it"><div><b>${esc(i.name)}</b>${+i.qty>1?` <span class="tag">×${esc(i.qty)}</span>`:''}
+  <div class="meta">${esc(i.cat||'')}${i.type?' · '+esc(i.type):''}${i.serial?' · צ׳ '+esc(i.serial):''}${i.sku?' · מק״ט '+esc(i.sku):''} · ${esc(locTxt(i))}</div>
+  <div>${f.map(([c,t])=>`<span class="tag ${c}">${esc(t)}</span>`).join('')}</div></div>
+  <div class="acts">${acts}</div></div>`;
+}
+function renderInv(){
+  const q=$('#q').value.trim().toLowerCase(),c=$('#fCat').value,st=$('#fSt').value;
+  const L=[...items.values()].filter(i=>{
+    if(c&&i.cat!==c)return false;
+    if(st==='due'&&!(countState(i).due||countState(i).soon))return false;
+    if(st==='lent'&&!i.holder)return false;if(st==='missing'&&!i.missing)return false;
+    if(st==='broken'&&!(i.status==='תקול'||i.status==='בתיקון'))return false;
+    if(st==='low'&&!(i.min&&+i.qty<+i.min))return false;
+    return !q||[i.name,i.serial,i.sku,i.type,i.holder,i.notes,rackName(i.rack)].join(' ').toLowerCase().includes(q);
+  }).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.name.localeCompare(b.name));
+  $('#invCount').textContent=`${L.length} פריטים`;
+  $('#invList').innerHTML=L.length?L.map(i=>itemRow(i,`<button class="btn sm" data-act="ערוך" data-id="${esc(i.id)}">ערוך</button>${i.holder?`<button class="btn sm" data-act="החזר" data-id="${esc(i.id)}">החזר</button>`:`<button class="btn sm" data-act="החתם" data-id="${esc(i.id)}">החתם</button>`}<button class="btn sm" data-act="במחסן" data-id="${esc(i.id)}">במחסן</button>`)).join(''):'<div class="empty">לא נמצאו פריטים.</div>';
+}
+function renderLend(){
+  const L=[...items.values()].filter(i=>i.holder).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  $('#lendList').innerHTML=L.length?L.map(i=>itemRow(i,`<span class="meta">מ־${heD(i.lent)} עד ${heD(i.due)}${i.phone?' · '+esc(i.phone):''}</span><button class="btn sm" data-act="החזר" data-id="${esc(i.id)}">החזר</button>`)).join(''):'<div class="empty">אין כרגע ציוד מוחתם לאחרים.</div>';
+}
+function renderHist(){
+  const L=meta.log||[];
+  $('#cHist').innerHTML=L.length?'<tr><th>תאריך</th><th>היקף</th><th>נספרו</th><th>נמצאו</th><th>חסרים</th></tr>'+L.slice().reverse().map(l=>`<tr><td>${heD(l.date)}</td><td>${esc(l.scope)}</td><td>${l.total}</td><td style="color:var(--green)">${l.found}</td><td style="color:${l.missing?'var(--red)':'inherit'}">${l.missing}${l.names&&l.names.length?' — '+esc(l.names.join(', ')):''}</td></tr>`).join(''):'<tr><td class="empty">עוד לא בוצעו ספירות.</td></tr>';
+}
+
+/* ---------- tabs & routing ---------- */
+function go(t){tab=t;$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('main>section').forEach(s=>s.hidden=s.id!==t);if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);if(t==='wh')wh.open()}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if($('#'+h)&&h!==tab)go(h)});
+
+/* ---------- modal forms ---------- */
+const modal=$('#modal'),sheet=$('#sheet');
+const close=()=>{modal.hidden=true;sheet.innerHTML=''};
+modal.onclick=e=>{if(e.target===modal)close()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
+const F=(id,lab,val,type='text',extra='')=>`<label>${lab}<input id="${id}" type="${type}" value="${esc(val??'')}" ${extra}></label>`;
+function editItem(id){
+  const it=id?structuredClone(items.get(id)):{id:uid(),name:'',cat:meta.cats[0],qty:1,status:'תקין',rack:'',shelf:1};
+  sheet.innerHTML=`<h2>${id?'עריכת פריט':'פריט חדש'}</h2><form id="fm"><div class="grid">
+   ${F('f_name','שם הפריט *',it.name,'text','required')}
+   <label>קטגוריה<select id="f_cat">${meta.cats.map(c=>`<option ${c===it.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+   ${F('f_type','סוג / דגם',it.type)}${F('f_serial','צ׳ / מספר סידורי',it.serial)}${F('f_sku','מק״ט',it.sku)}
+   ${F('f_qty','כמות',it.qty,'number','min="0"')}${F('f_min','כמות מינימום (למתכלים)',it.min,'number','min="0"')}
+   <label>מצב<select id="f_st">${['תקין','תקול','בתיקון','בהשבתה'].map(s=>`<option ${s===it.status?'selected':''}>${s}</option>`).join('')}</select></label>
+   <label>מדף<select id="f_rack"><option value="">ללא מיקום</option>${meta.racks.map(r=>`<option value="${esc(r.id)}" ${r.id===it.rack?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
+   ${F('f_shelf','קומה במדף (1 = תחתונה)',it.shelf,'number','min="1"')}
+   ${F('f_last','נספר לאחרונה',it.lastCount,'date')}
+   <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink)"><input type="checkbox" id="f_sens" ${it.sensitive?'checked':''} style="width:auto;min-height:0"> פריט רגיש / מסווג (ספירה תכופה)</label>
+  </div><label style="margin-top:12px">הערות<textarea id="f_notes" rows="2">${esc(it.notes)}</textarea></label>
+  <div class="row end"><button class="btn pri" type="submit">שמור</button><button class="btn" type="button" id="fx">ביטול</button>${id?'<button class="btn bad" type="button" id="fdel">מחק פריט</button>':''}</div></form>`;
+  modal.hidden=false;$('#f_name').focus();$('#fx').onclick=close;
+  if(id)$('#fdel').onclick=()=>{if($('#fdel').dataset.sure){delItem(id);close();toast('הפריט נמחק')}else{$('#fdel').dataset.sure=1;$('#fdel').textContent='לחץ שוב לאישור מחיקה'}};
+  $('#fm').onsubmit=e=>{e.preventDefault();
+    Object.assign(it,{name:$('#f_name').value.trim(),cat:$('#f_cat').value,type:$('#f_type').value.trim(),serial:$('#f_serial').value.trim(),sku:$('#f_sku').value.trim(),
+      qty:+$('#f_qty').value||0,min:+$('#f_min').value||0,status:$('#f_st').value,rack:$('#f_rack').value,shelf:Math.max(1,+$('#f_shelf').value||1),
+      lastCount:$('#f_last').value||it.lastCount||'',sensitive:$('#f_sens').checked,notes:$('#f_notes').value.trim()});
+    if(it.serial&&[...items.values()].some(x=>x.id!==it.id&&x.serial===it.serial)){toast('שים לב: צ׳ זה כבר קיים בפריט אחר')}
+    putItem(it);close();toast('נשמר')};
+}
+function lendItem(id){
+  const it=items.get(id);const d=new Date();d.setDate(d.getDate()+7);
+  sheet.innerHTML=`<h2>החתמת ${esc(it.name)}</h2><form id="fm"><div class="grid">${F('l_who','שם המקבל *','','text','required')}${F('l_ph','טלפון / מ.א.','')}${F('l_from','תאריך החתמה',today(),'date')}${F('l_due','תאריך החזרה',ymd(d),'date')}</div>
+  <div class="row end"><button class="btn pri">החתם</button><button class="btn" type="button" id="fx">ביטול</button></div></form>`;
+  modal.hidden=false;$('#l_who').focus();$('#fx').onclick=close;
+  $('#fm').onsubmit=e=>{e.preventDefault();putItem({...it,holder:$('#l_who').value.trim(),phone:$('#l_ph').value.trim(),lent:$('#l_from').value,due:$('#l_due').value});close();toast('הפריט הוחתם')};
+}
+function returnItem(id){const it={...items.get(id)};delete it.holder;delete it.phone;delete it.lent;delete it.due;putItem(it);toast('הפריט הוחזר למחסן')}
+function markCounted(id){const it=items.get(id);putItem({...it,lastCount:today(),missing:false});toast('סומן כנספר היום')}
+document.body.addEventListener('click',e=>{
+  const k=e.target.closest('[data-go]');if(k){const[t,f]=k.dataset.go.split(':');if(t==='inv'){$('#fSt').value=f||'';renderInv()}go(t);return}
+  const b=e.target.closest('[data-act]');if(!b||!b.dataset.id)return;const id=b.dataset.id;if(!items.has(id))return;
+  ({'ערוך':editItem,'עדכן':editItem,'החתם':lendItem,'החזר':returnItem,'ספור':markCounted,'במחסן':i=>{go('wh');wh.focus(i)}})[b.dataset.act]?.(id);
+});
+$('#addBtn').onclick=()=>editItem();
+['#q','#fCat','#fSt'].forEach(s=>$(s).addEventListener('input',renderInv));
+
+/* ---------- counting ---------- */
+let run=null;
+$('#cScope').onchange=()=>$('#cRackL').hidden=$('#cScope').value!=='rack';
+$('#cStart').onclick=()=>{
+  const sc=$('#cScope').value,rk=$('#cRack').value;
+  const L=[...items.values()].filter(i=>sc==='all'||(sc==='due'&&(countState(i).due||countState(i).soon))||(sc==='sens'&&i.sensitive)||(sc==='rack'&&i.rack===rk))
+    .sort((a,b)=>(a.rack||'~').localeCompare(b.rack||'~')||(a.shelf||0)-(b.shelf||0));
+  if(!L.length){toast('אין פריטים בהיקף הזה');return}
+  run={scope:$('#cScope').selectedOptions[0].textContent+(sc==='rack'?' — '+rackName(rk):''),ids:L.map(i=>i.id),res:{}};
+  $('#countIdle').hidden=true;$('#countRun').hidden=false;drawRun();$('#cScan').focus();
+};
+function drawRun(){
+  const n=run.ids.length,done=Object.keys(run.res).length;
+  $('#cTitle').textContent=`ספירה: ${done} / ${n}`;$('#cBar').style.width=(done/n*100)+'%';
+  $('#cList').innerHTML=run.ids.map(id=>{const i=items.get(id);if(!i)return'';const r=run.res[id];
+    return itemRow(i,`${r?`<span class="tag ${r==='f'?'g':'r'}">${r==='f'?'נמצא':'חסר'}</span>`:''}<button class="btn sm ok" data-c="f" data-cid="${esc(id)}">נמצא</button><button class="btn sm bad" data-c="m" data-cid="${esc(id)}">חסר</button>`)}).join('');
+}
+$('#cList').onclick=e=>{const b=e.target.closest('[data-c]');if(b){run.res[b.dataset.cid]=b.dataset.c;drawRun()}};
+$('#cScan').onkeydown=e=>{if(e.key!=='Enter')return;const v=e.target.value.trim().toLowerCase();if(!v)return;
+  const id=run.ids.find(x=>{const i=items.get(x);return i&&[i.serial,i.sku].some(s=>s&&s.toLowerCase()===v)});
+  if(id){run.res[id]='f';drawRun();toast('✓ '+items.get(id).name)}else toast('לא נמצא בספירה הזו: '+v);e.target.value=''};
+$('#cCancel').onclick=()=>{run=null;$('#countIdle').hidden=false;$('#countRun').hidden=true};
+$('#cDone').onclick=()=>{
+  const left=run.ids.filter(id=>!run.res[id]);
+  if(left.length&&!$('#cDone').dataset.sure){$('#cDone').dataset.sure=1;$('#cDone').textContent=`${left.length} לא סומנו — לחץ שוב (יסומנו כחסרים)`;return}
+  delete $('#cDone').dataset.sure;$('#cDone').textContent='סיים ושמור';
+  let f=0,m=0;const names=[];
+  run.ids.forEach(id=>{const i=items.get(id);if(!i)return;const r=run.res[id]||'m';if(r==='f')f++;else{m++;names.push(i.name+(i.serial?' ('+i.serial+')':''))}
+    putItem({...i,lastCount:today(),missing:r==='m'})});
+  meta.log=[...(meta.log||[]),{date:today(),scope:run.scope,total:run.ids.length,found:f,missing:m,names:names.slice(0,20)}].slice(-60);putMeta();
+  run=null;$('#countIdle').hidden=false;$('#countRun').hidden=true;toast(m?`הספירה נשמרה — ${m} חסרים!`:'הספירה נשמרה — הכל נמצא');
+};
+
+/* ---------- settings ---------- */
+function fillSet(){
+  $('#sCycle').value=meta.cycle;$('#sSens').value=meta.sens;$('#sWarn').value=meta.warn;$('#sCats').value=meta.cats.join(', ');
+  $('#rackTbl').innerHTML='<tr><th>מזהה</th><th>שם</th><th>קומות</th><th>שורה</th><th></th></tr>'+meta.racks.map((r,k)=>`<tr data-k="${k}"><td><input value="${esc(r.id)}" data-f="id" style="width:70px"></td><td><input value="${esc(r.name)}" data-f="name"></td><td><input type="number" min="1" max="8" value="${r.shelves}" data-f="shelves" style="width:80px"></td><td><input type="number" min="1" max="9" value="${r.row||1}" data-f="row" style="width:80px"></td><td><button class="btn sm" data-rdel="${k}">הסר</button></td></tr>`).join('');
+}
+$('#rackTbl').addEventListener('input',e=>{const t=e.target,k=t.closest('tr')?.dataset.k;if(k==null)return;const r=meta.racks[k];r[t.dataset.f]=t.type==='number'?Math.max(1,+t.value||1):t.value});
+$('#rackTbl').addEventListener('click',e=>{const k=e.target.dataset.rdel;if(k!=null){meta.racks.splice(+k,1);fillSet()}});
+$('#rackAdd').onclick=()=>{const n=meta.racks.length;const id=String.fromCharCode(65+n%26)+(n>=26?Math.floor(n/26):'');meta.racks.push({id,name:'מדף '+id,shelves:4,row:Math.floor(n/5)+1});fillSet()};
+$('#setSave').onclick=()=>{meta.cycle=Math.max(1,+$('#sCycle').value||30);meta.sens=Math.max(1,+$('#sSens').value||7);meta.warn=Math.max(0,+$('#sWarn').value||0);
+  meta.cats=$('#sCats').value.split(',').map(s=>s.trim()).filter(Boolean);if(!meta.cats.length)meta.cats=DEF.cats.slice();
+  const ids=meta.racks.map(r=>r.id.trim());if(new Set(ids).size!==ids.length||ids.some(x=>!x)){toast('לכל מדף צריך מזהה ייחודי');return}
+  putMeta();toast('ההגדרות נשמרו')};
+$('#sCats').addEventListener('change',()=>{});
+$('[data-t="set"]').addEventListener('click',fillSet);
+
+const COLS=[['name','שם'],['cat','קטגוריה'],['type','סוג'],['sku','מק״ט'],['serial','צ׳/מס״ד'],['qty','כמות'],['min','מינימום'],['status','מצב'],['rack','מדף'],['shelf','קומה'],['lastCount','נספר לאחרונה'],['sensitive','רגיש'],['holder','מוחתם אצל'],['phone','טלפון'],['lent','תאריך החתמה'],['due','תאריך החזרה'],['notes','הערות']];
+const csvCell=v=>{v=v===true?'כן':v===false||v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+async function offer(filename,data,mime){
+  let dl=null;try{dl=await window.claude?.use?.('downloads')}catch{}
+  if(dl){try{await dl.save({filename,data:new Blob([data],{type:mime})});return}catch(e){console.warn(e)}}
+  try{await navigator.clipboard.writeText(data);toast('ההורדה לא זמינה כאן — התוכן הועתק ללוח')}catch{toast('לא ניתן לשמור קובץ בתצוגה הזו')}
+}
+$('#expCsv').onclick=()=>{const rows=[COLS.map(c=>c[1]).join(','),...[...items.values()].map(i=>COLS.map(([k])=>csvCell(k==='rack'?rackName(i.rack)||i.rack:i[k])).join(','))];offer(`ציוד-${today()}.csv`,'﻿'+rows.join('\r\n'),'text/csv')};
+$('#expJson').onclick=()=>offer(`גיבוי-ציוד-${today()}.json`,JSON.stringify({items:[...items.values()],meta},null,1),'application/json');
+function parseCSV(t){const R=[];let r=[],c='',q=false;t=t.replace(/^﻿/,'');
+  for(let k=0;k<t.length;k++){const ch=t[k];if(q){if(ch==='"'){if(t[k+1]==='"'){c+='"';k++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[k+1]==='\n')k++;r.push(c);R.push(r);r=[];c=''}else c+=ch}
+  if(c||r.length){r.push(c);R.push(r)}return R.filter(x=>x.some(Boolean))}
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();e.target.value='';let n=0;
+  try{if(f.name.endsWith('.json')){const d=JSON.parse(t);if(d.meta){meta={...structuredClone(DEF),...d.meta};putMeta()}(d.items||[]).forEach(i=>{if(i&&i.name){putItem({...i,id:String(i.id||uid())});n++}})}
+  else{const[h,...rows]=parseCSV(t);const idx=h.map(x=>(COLS.find(c=>c[1]===x.trim()||c[0]===x.trim())||[])[0]);
+    rows.forEach(r=>{const i={id:uid(),qty:1,status:'תקין'};idx.forEach((k,j)=>{if(k&&r[j]!=null&&r[j]!=='')i[k]=r[j].trim()});if(!i.name)return;
+      i.qty=+i.qty||1;i.min=+i.min||0;i.shelf=+i.shelf||1;i.sensitive=i.sensitive==='כן'||i.sensitive==='true';
+      const rk=meta.racks.find(x=>x.name===i.rack||x.id===i.rack);i.rack=rk?rk.id:'';
+      const ex=[...items.values()].find(x=>i.serial&&x.serial===i.serial);if(ex)i.id=ex.id;putItem(i);n++})}
+  toast(`יובאו ${n} פריטים`)}catch(err){console.warn(err);toast('הקובץ לא נקרא — בדוק את הפורמט')}};
+$('#sample').onclick=()=>{
+  const d=k=>{const x=new Date();x.setDate(x.getDate()-k);return ymd(x)},f=k=>{const x=new Date();x.setDate(x.getDate()+k);return ymd(x)};
+  const S=[['מחשב נייד','מחשוב','Latitude 14','5440-118','LT-20931',1,'A',3,d(12),true],['מחשב נייד','מחשוב','Latitude 14','5440-118','LT-20932',1,'A',3,d(40),true],
+   ['מסך 24 אינץ׳','ציוד היקפי','P2422H','7023-551','MN-7781',6,'B',2,d(20)],['מקלדת + עכבר','ציוד היקפי','KM-5221','1100-020','',14,'B',4,d(5),false,8],
+   ['מכשיר קשר נייד','קשר','דור 3','8810-004','RC-44120',1,'C',2,d(3),true],['מכשיר קשר נייד','קשר','דור 3','8810-004','RC-44121',1,'C',2,d(9),true],
+   ['סוללה למכשיר קשר','קשר','Li-Ion 2600','8810-090','',22,'C',1,d(35),false,25],['אוזניות קשר','קשר','H-250','8812-310','',9,'C',3,d(18)],
+   ['מתג רשת 24 פורטים','רשת','SW-24G','6600-240','SW-1180',2,'D',2,d(28)],['נתב','רשת','RT-900','6600-900','RT-3302',1,'D',1,d(50)],
+   ['כבל רשת 3 מ׳','מתכלים','CAT6','6610-003','',40,'E',1,d(10),false,30],['מדפסת לייזר','ציוד היקפי','M404','7100-404','PR-5510',1,'E',2,d(15)],
+   ['אנטנה ניידת','קשר','ANT-2','8830-120','AN-9021',3,'',1,'']];
+  S.forEach(([name,cat,type,sku,serial,qty,rack,shelf,lastCount,sensitive,min])=>putItem({id:uid(),name,cat,type,sku,serial,qty,rack,shelf,lastCount,sensitive:!!sensitive,min:min||0,status:'תקין'}));
+  const L=[...items.values()];
+  const m=L.find(i=>i.serial==='RC-44121');if(m)putItem({...m,holder:'רס״ל אבי כהן',phone:'050-0000000',lent:d(10),due:d(2)});
+  const n=L.find(i=>i.serial==='LT-20932');if(n)putItem({...n,holder:'סמל נועה לוי',lent:d(3),due:f(11)});
+  const p=L.find(i=>i.serial==='PR-5510');if(p)putItem({...p,status:'בתיקון',notes:'נשלחה למעבדה'});
+  toast('נטענו נתוני דוגמה');go('dash');
+};
+$('#wipe').onclick=()=>{const b=$('#wipe');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח? לחץ שוב — כל הציוד יימחק';return}
+  delete b.dataset.sure;b.textContent='מחק הכל';[...items.keys()].forEach(delItem);meta.log=[];putMeta();toast('הכל נמחק')};
+
+/* ---------- 3D warehouse ---------- */
+const wh={ready:false,loading:false,focusId:null,
+  async open(){if(this.ready){this.build();this.resize();return}if(this.loading)return;this.loading=true;
+    try{const[T,OC]=await Promise.all([import('./three.module.min.js'),import('./OrbitControls.js')]);this.T=T;this.init(T,OC.OrbitControls)}
+    catch(e){console.error(e);$('#figLoad').textContent='לא ניתן לטעון את המודל התלת־ממדי בתצוגה הזו'}},
+  init(T,OC){
+    const fig=$('#fig');$('#figLoad').remove();
+    const r=this.r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));fig.appendChild(r.domElement);
+    const s=this.s=new T.Scene();const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+    s.background=new T.Color(dark?0x14181a:0xeef2f1);
+    this.c=new T.PerspectiveCamera(45,1,.1,200);
+    s.add(new T.HemisphereLight(0xffffff,0x667766,1.1));const dl=new T.DirectionalLight(0xffffff,1.4);dl.position.set(8,14,6);s.add(dl);
+    const floor=new T.Mesh(new T.PlaneGeometry(80,80),new T.MeshStandardMaterial({color:dark?0x1d2224:0xdfe5e3}));floor.rotation.x=-Math.PI/2;s.add(floor);
+    const g=new T.GridHelper(80,80,dark?0x333a3d:0xc5ccca,dark?0x262c2e:0xd3d9d7);g.position.y=.002;s.add(g);
+    this.ctl=new OC(this.c,r.domElement);this.ctl.enableDamping=true;this.ctl.maxPolarAngle=Math.PI/2.05;
+    this.grp=new T.Group();s.add(this.grp);this.ray=new T.Raycaster();
+    let down=null;r.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+    r.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6)this.pick(e)});
+    this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(fig);
+    this.ready=true;this.build();this.resize();this.home();
+    const loop=()=>{requestAnimationFrame(loop);if(tab!=='wh')return;this.ctl.update();r.render(s,this.c)};loop();
+  },
+  resize(){if(!this.ready)return;const f=$('#fig'),w=f.clientWidth,h=f.clientHeight;if(!w||!h)return;this.r.setSize(w,h,false);this.c.aspect=w/h;this.c.updateProjectionMatrix()},
+  label(text,size=.5){const T=this.T,cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=512;cv.height=128;
+    let fs=64;do{x.font=`700 ${fs}px Rubik, Heebo, sans-serif`;fs-=4}while(x.measureText(text).width>490&&fs>20);x.fillStyle='#15181c';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.fillText(text,256,64);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),transparent:true,depthTest:false}));sp.scale.set(size*4,size,1);return sp},
+  color(i){const T=this.T;if($('#whColor').value==='cat'){const k=meta.cats.indexOf(i.cat);return new T.Color().setHSL(((k<0?7:k)*0.17)%1,.6,.5)}
+    const f=flags(i).map(x=>x[0]);return new T.Color(i.missing||(i.holder&&i.due&&i.due<today())?0xd63b3b:f.includes('a')?0xf0a030:i.holder?0x3d7be0:0x2fae66)},
+  build(){
+    const T=this.T,G=this.grp;while(G.children.length){const o=G.children.pop();o.traverse?.(n=>{n.geometry?.dispose();n.material?.map?.dispose();n.material?.dispose?.()})}
+    this.boxes=[];const W=3.2,D=1,LH=.8,q=$('#whQ').value.trim().toLowerCase();
+    const rows={};meta.racks.forEach(r=>(rows[r.row||1]=rows[r.row||1]||[]).push(r));
+    const pos={};let maxX=0,maxRow=0;
+    Object.keys(rows).sort((a,b)=>a-b).forEach((rw,ri)=>{rows[rw].forEach((r,k)=>{pos[r.id]={x:-(k*(W+.8)),z:ri*3.4,r};maxX=Math.max(maxX,k*(W+.8));maxRow=ri})});
+    const off=maxX/2;Object.values(pos).forEach(p=>p.x+=off);
+    const frameM=new T.MeshStandardMaterial({color:0x5a6269,metalness:.3,roughness:.6}),deckM=new T.MeshStandardMaterial({color:0xb8c2c0,roughness:.8});
+    const post=new T.BoxGeometry(.08,1,.08),deck=new T.BoxGeometry(W,.05,D);
+    for(const id in pos){const{x,z,r}=pos[id],H=r.shelves*LH+.1;
+      for(const sx of[-W/2,W/2])for(const sz of[-D/2,D/2]){const m=new T.Mesh(post,frameM);m.scale.y=H;m.position.set(x+sx,H/2,z+sz);G.add(m)}
+      for(let l=0;l<=r.shelves;l++){const m=new T.Mesh(deck,deckM);m.position.set(x,l*LH+.03,z);m.userData={rack:r.id};G.add(m);this.boxes.push(m)}
+      const lb=this.label(r.name);lb.position.set(x,H+.45,z);G.add(lb)}
+    const by={};for(const i of items.values()){const k=pos[i.rack]?i.rack+'|'+Math.min(i.shelf||1,pos[i.rack].r.shelves):'_';(by[k]=by[k]||[]).push(i)}
+    const recvZ=-2.6;
+    for(const k in by){const L=by[k];let x0,y0,z0,span;
+      if(k==='_'){x0=0;y0=0;z0=recvZ;span=Math.max(4,L.length*.6)}else{const[rk,sh]=k.split('|');const p=pos[rk];x0=p.x;y0=(sh-1)*LH+.06;z0=p.z;span=W-.3}
+      const n=L.length,sz=Math.min(.7,span/n*.85),step=span/n;
+      L.forEach((i,j)=>{const h=Math.min(.66,.3+.07*Math.log2((+i.qty||1)+1))*(sz/.7);
+        const hit=!q||[i.name,i.serial,i.sku,i.holder].join(' ').toLowerCase().includes(q);
+        const m=new T.Mesh(new T.BoxGeometry(sz,h,Math.min(.8,sz*1.2)),new T.MeshStandardMaterial({color:this.color(i),transparent:!hit,opacity:hit?1:.15,emissive:i.id===this.focusId?0x444444:0}));
+        m.position.set(x0+span/2-step*(j+.5),y0+h/2,z0);m.userData={id:i.id};G.add(m);this.boxes.push(m)})}
+    if(by._){const lb=this.label('אזור קליטה — ללא מיקום',.4);lb.position.set(0,.9,recvZ);G.add(lb)}
+    this.extent={x:maxX/2+W,z:maxRow*3.4};
+  },
+  home(){const e=this.extent||{x:6,z:4},d=Math.max(8,e.x*1.8+e.z*.7);this.c.position.set(-e.x*.35,d*.75,-d*.85);this.ctl.target.set(0,1.1,e.z/2-.6);this.ctl.update()},
+  pick(ev){const T=this.T,b=this.r.domElement.getBoundingClientRect(),v=new T.Vector2((ev.clientX-b.left)/b.width*2-1,-(ev.clientY-b.top)/b.height*2+1);
+    this.ray.setFromCamera(v,this.c);const h=this.ray.intersectObjects(this.boxes)[0];if(!h)return;const u=h.object.userData;
+    if(u.id)this.show(u.id);else if(u.rack)this.showRack(u.rack)},
+  show(id){const i=items.get(id);if(!i)return;this.focusId=id;this.build();
+    $('#whPanel').innerHTML=`<h3>${esc(i.name)}</h3><p class="meta" style="color:var(--mute)">${esc(locTxt(i))}</p>`+itemRow(i,`<button class="btn sm" data-act="ערוך" data-id="${esc(i.id)}">ערוך</button><button class="btn sm" data-act="ספור" data-id="${esc(i.id)}">נספר עכשיו</button>`)},
+  showRack(rid){const L=[...items.values()].filter(i=>i.rack===rid).sort((a,b)=>(b.shelf||1)-(a.shelf||1));
+    $('#whPanel').innerHTML=`<h3>${esc(rackName(rid))}</h3><p style="color:var(--mute)">${L.length} פריטים</p><div class="list">`+L.map(i=>itemRow(i,`<span class="tag">קומה ${i.shelf||1}</span>`)).join('')+'</div>'},
+  focus(id){this.focusId=id;const once=()=>{if(!this.ready)return setTimeout(once,200);this.build();const m=this.boxes.find(b=>b.userData.id===id);if(m){this.ctl.target.copy(m.position);this.c.position.set(m.position.x,m.position.y+2.5,m.position.z-4.5)}this.show(id)};once()}
+};
+$('#whQ').addEventListener('input',()=>wh.ready&&wh.build());$('#whColor').onchange=()=>{wh.ready&&wh.build();legend()};
+$('#whReset').onclick=()=>{wh.focusId=null;if(wh.ready){wh.build();wh.home()}};
+function legend(){$('#whLegend').innerHTML=$('#whColor').value==='cat'?meta.cats.map((c,k)=>`<span><i style="background:hsl(${(k*.17%1)*360} 60% 50%)"></i>${esc(c)}</span>`).join('')
+  :[['#2fae66','תקין ונספר'],['#f0a030','לספירה / תקול'],['#3d7be0','מוחתם לאחר'],['#d63b3b','חסר / איחור החזרה']].map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}
+legend();
+
+connect();
+const h=location.hash.slice(1);if(h&&$('#'+h)&&$('#'+h).tagName==='SECTION')go(h);
+}
+</script>
+</body>
+</html>
