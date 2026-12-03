@@ -170,7 +170,7 @@ const stOf=k=>ST[k]||ST.ok;
 /* ---------- data ---------- */
 const COLS=['cabinets','boxes','items','types'];
 const S={cabinets:new Map(),boxes:new Map(),items:new Map(),types:new Map()};
-let db=null,conn='connecting',pend=0;
+let db=null,conn='connecting',pend=0,fitted=false;
 const Q=[];let qRun=false;
 function enqueue(fn){Q.push(fn);pend++;syncLine();if(!qRun)drain()}
 async function drain(){qRun=true;
@@ -198,13 +198,13 @@ async function connect(){
   COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
     const m=new Map();s.docs.forEach(d=>{const v=d.data();if(v)m.set(d.id,{...v})});S[col]=m;
     if(!s.metadata.fromCache){fresh.add(col);if(fresh.size===COLS.length){clearTimeout(timer);if(conn!=='ro')conn='live'}}
-    syncLine();render();
+    syncLine();render();if(!fitted&&fresh.size===COLS.length&&map.ready){fitted=true;map.fit()}
   },e=>{clearTimeout(timer);conn='error';syncLine();console.warn(col,e)}));
 }
 
 /* ---------- helpers ---------- */
 const cabsSorted=()=>[...S.cabinets.entries()].sort((a,b)=>(a[1].order||0)-(b[1].order||0));
-const maxLevel=cab=>cab&&cab.kind==='flam'?3:4;
+const maxLevel=cab=>!cab?4:cab.kind==='flam'?3:cab.kind==='locker'?2:Math.max(2,Math.min(6,+cab.levels||4));
 const levelName=(cab,l)=>cab&&cab.kind==='flam'&&l===3?'על הארון':'קומה '+l;
 const typeName=id=>(S.types.get(id)||{}).name||'סוג לא ידוע';
 function boxLoc(bid){const b=S.boxes.get(bid);if(!b)return'ללא ארגז';const c=S.cabinets.get(b.cab);
@@ -350,33 +350,52 @@ $('#tAdd').onclick=()=>{const n=$('#tName').value.trim();if(!n){$('#tName').focu
 /* ---------- side panel: box / cabinet ---------- */
 const COLORS=['#2f5fa7','#3f7d3a','#8a5a2b','#c0392b','#e6a700','#5b5f66','#16191c','#e8e1d0'];
 const SIZES=[['s','קטן'],['m','בינוני'],['l','גדול']];
-const STYLES=[['closed','סגור עם מדבקה'],['open','פתוח'],['worn','ברזל שחוק + תיק קשר'],['drum','תוף כבל']];
-const CONTENTS=[['cables','כבלים'],['screen','מסך'],['keyboards','מקלדות'],['phone','טלפון']];
+const STYLES=[['closed','סגור עם מדבקה'],['open','פתוח'],['worn','ברזל שחוק + תיק קשר'],['drum','תוף כבל'],['battery','מגש סוללות']];
+const CONTENTS=[['cables','כבלים'],['net','כבלי רשת'],['dvi','כבלי DVI'],['vga','כבלי VGA'],['hdmi','כבלי HDMI'],['split','כבלים מפצלים'],['power','כבלי חשמל'],
+  ['screen','מסך'],['keyboards','מקלדות'],['mice','עכברים'],['finger','קוראי אצבע'],['parts','חלקי מחשב'],['phone','טלפון'],['empty','ריק']];
+const CABLE_COLORS=[['#1c1e21','שחור'],['#f2f2ee','לבן'],['#d93025','אדום'],['#7b3fb5','סגול'],['#1f9d55','ירוק'],['#2b59c3','כחול'],['#f2c200','צהוב'],['#8a9096','אפור']];
+const BATS=[['big','בלוק גדול (שקד)'],['small','קטנות (מכשיר קשר)']];
+const DEPTHS=[['full','כל העומק'],['back','מאחור'],['front','מלפנים']];
+const WALLS=[['back','קיר אחורי'],['left','קיר שמאלי'],['right','קיר ימני']];
+const KINDS=[['shelf','ארון מדפים מפלדה'],['flam','ארון צהוב לחומרים דליקים'],['locker','לוקר']];
+const segH=(attr,list,cur)=>`<div class="seg">${list.map(([k,t])=>`<button ${attr}="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div>`;
+const opts=(list,cur)=>list.map(([k,t])=>`<option value="${k}"${k===cur?' selected':''}>${t}</option>`).join('');
 function renderPanel(){
   const P=$('#panel');
   if(selected&&selected.kind==='box'&&S.boxes.has(selected.id)){
     const id=selected.id,b=S.boxes.get(id),cab=S.cabinets.get(b.cab),inside=[...S.items.values()].filter(i=>i.box===id);
+    const st=b.style||'closed',ct=b.content||'cables';
     P.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${esc(b.name)}</h3><button class="btn sm" data-pc="close">סגור</button></div>
     <div style="color:var(--mute)">${esc(boxLoc(id))}</div>
     <h3 style="margin-top:14px">מה בארגז (${inside.length})</h3>
-    <div class="mini">${inside.length?inside.map(i=>{const s=stOf(i.status);return `<div><span>${esc(typeName(i.type))} <b dir="ltr">${esc(i.serial)}</b>${i.note?` <small style="color:var(--mute)">${esc(i.note)}</small>`:''}</span><span><span class="dot" style="background:${s.c}"></span>${s.t}</span></div>`}).join(''):'<div style="color:var(--mute)">הארגז ריק</div>'}</div>
+    <div class="mini">${inside.length?inside.map(i=>{const s=stOf(i.status);return `<div><span>${esc(typeName(i.type))} <b dir="ltr">${esc(i.serial)}</b>${i.note?` <small style="color:var(--mute)">${esc(i.note)}</small>`:''}</span><span><span class="dot" style="background:${s.c}"></span>${s.t}</span></div>`}).join(''):'<div style="color:var(--mute)">אין פריטים רשומים בארגז</div>'}</div>
     <h3 style="margin-top:18px">פרטי הארגז</h3>
     <label>שם<input data-bf="name" value="${esc(b.name)}"></label>
     <div class="grid2">
       <label>ארון<select data-bf="cab">${cabsSorted().map(([cid,c])=>`<option value="${esc(cid)}"${cid===b.cab?' selected':''}>${esc(c.name)}</option>`).join('')}<option value=""${b.cab&&S.cabinets.has(b.cab)?'':' selected'}>ללא ארון</option></select></label>
       <label>קומה<select data-bf="level">${Array.from({length:maxLevel(cab)},(_,k)=>k+1).map(l=>`<option value="${l}"${l===(b.level||1)?' selected':''}>${levelName(cab,l)}</option>`).join('')}</select></label>
+      <label>מקום במדף<select data-bf="slot"><option value="0"${b.slot?'':' selected'}>אוטומטי</option>${Array.from({length:10},(_,k)=>k+1).map(n=>`<option value="${n}"${n===b.slot?' selected':''}>${n===1?'1 — הכי ימני':n}</option>`).join('')}</select></label>
     </div>
-    <label>סוג ארגז<select data-bf="style">${STYLES.map(([k,t])=>`<option value="${k}"${k===b.style?' selected':''}>${t}</option>`).join('')}</select></label>
-    ${b.style==='open'?`<label style="margin-top:10px">מה רואים בפנים<select data-bf="content">${CONTENTS.map(([k,t])=>`<option value="${k}"${k===b.content?' selected':''}>${t}</option>`).join('')}</select></label>`:''}
-    <label style="margin-top:10px">גודל</label><div class="seg">${SIZES.map(([k,t])=>`<button data-size="${k}" aria-pressed="${k===(b.size||'m')}">${t}</button>`).join('')}</div>
-    <label style="margin-top:10px">צבע</label><div class="sw">${COLORS.map(c=>`<button data-color="${c}" style="background:${c};${c===b.color?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="צבע ${c}"></button>`).join('')}<input type="color" data-bf="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#2f5fa7')}" style="width:52px;min-height:36px;padding:2px" aria-label="צבע אחר"></div>
+    <label>עומק במדף</label>${segH('data-depth',DEPTHS,b.depth||'full')}
+    <label style="margin-top:10px">סוג ארגז<select data-bf="style">${opts(STYLES,st)}</select></label>
+    ${st==='open'?`<label style="margin-top:10px">מה רואים בפנים<select data-bf="content">${opts(CONTENTS,ct)}</select></label>`:''}
+    ${st==='open'&&(ct==='net'||ct==='cables')?`<label style="margin-top:10px">צבע הכבל</label><div class="sw">${CABLE_COLORS.map(([c,t])=>`<button data-cc="${c}" title="${t}" style="background:${c};${c===(b.cableColor||'#1c1e21')?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="${t}"></button>`).join('')}</div>`:''}
+    ${st==='battery'?`<label style="margin-top:10px">סוג סוללות<select data-bf="content">${opts(BATS,ct==='small'?'small':'big')}</select></label>
+      <label style="margin-top:10px">מצב טעינה</label>${segH('data-charged',[['1','טעונות'],['0','לא טעונות']],b.charged?'1':'0')}`:''}
+    <label style="margin-top:10px">גודל</label>${segH('data-size',SIZES,b.size||'m')}
+    <label style="margin-top:10px">צבע הארגז</label><div class="sw">${COLORS.map(c=>`<button data-color="${c}" style="background:${c};${c===b.color?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="צבע ${c}"></button>`).join('')}<input type="color" data-bf="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#2f5fa7')}" style="width:52px;min-height:36px;padding:2px" aria-label="צבע אחר"></div>
     <div class="row" style="margin-top:16px"><button class="btn del" data-pc="delbox" style="border-color:var(--line)">מחק ארגז</button></div>`;
   }else if(selected&&selected.kind==='cab'&&S.cabinets.has(selected.id)){
-    const id=selected.id,c=S.cabinets.get(id),bx=[...S.boxes.entries()].filter(([,b])=>b.cab===id).sort((a,b)=>(a[1].level||1)-(b[1].level||1));
+    const id=selected.id,c=S.cabinets.get(id),wall=c.wall||'back',bx=[...S.boxes.entries()].filter(([,b])=>b.cab===id).sort((a,b)=>(b[1].level||1)-(a[1].level||1)||(a[1].slot||99)-(b[1].slot||99));
+    const mv=wall==='back'?['הזז ימינה','הזז שמאלה']:['לכיוון הקיר האחורי','רחוק מהקיר האחורי'];
     P.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${esc(c.name)}</h3><button class="btn sm" data-pc="close">סגור</button></div>
     <label>שם הארון<input data-cf="name" value="${esc(c.name)}"></label>
-    <label style="margin-top:10px">סוג ארון<select data-cf="kind"><option value="shelf"${c.kind!=='flam'?' selected':''}>ארון מדפים (4 קומות)</option><option value="flam"${c.kind==='flam'?' selected':''}>ארון צהוב לחומרים דליקים</option></select></label>
-    <div class="row" style="margin-top:10px"><button class="btn sm" data-pc="right">הזז ימינה</button><button class="btn sm" data-pc="left">הזז שמאלה</button><button class="btn sm" data-pc="addbox">+ ארגז בארון הזה</button></div>
+    <label style="margin-top:10px">סוג ארון<select data-cf="kind">${opts(KINDS,c.kind||'shelf')}</select></label>
+    <div class="grid2">
+      ${(c.kind||'shelf')==='shelf'?`<label>מספר קומות<select data-cf="levels">${[2,3,4,5,6].map(n=>`<option value="${n}"${n===maxLevel(c)?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
+      <label>ליד איזה קיר<select data-cf="wall">${opts(WALLS,wall)}</select></label>
+    </div>
+    <div class="row" style="margin-top:4px"><button class="btn sm" data-pc="right">${mv[0]}</button><button class="btn sm" data-pc="left">${mv[1]}</button><button class="btn sm" data-pc="addbox">+ ארגז בארון הזה</button></div>
     <h3 style="margin-top:16px">ארגזים בארון (${bx.length})</h3>
     <div class="mini">${bx.length?bx.map(([bid,b])=>`<div><button class="btn sm" data-pick="${esc(bid)}" style="flex:1;text-align:start">${esc(b.name)}</button><span style="color:var(--mute)">${levelName(c,b.level||1)}</span></div>`).join(''):'<div style="color:var(--mute)">אין ארגזים</div>'}</div>
     <div class="row" style="margin-top:16px"><button class="btn del" data-pc="delcab" style="border-color:var(--line)">מחק ארון</button></div>`;
@@ -390,29 +409,37 @@ function renderPanel(){
   }
 }
 function selectBox(id){selected={kind:'box',id};renderPanel();map.rebuild();if(innerWidth<900)$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function clampBoxes(cid,cab){for(const[bid,b]of S.boxes)if(b.cab===cid&&(b.level||1)>maxLevel(cab))put('boxes',bid,{...b,level:maxLevel(cab)})}
+const editBox=patch=>{if(!selected)return;const b=S.boxes.get(selected.id);if(b)put('boxes',selected.id,{...b,...patch})};
 $('#panel').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.bf&&selected){const b=S.boxes.get(selected.id);if(!b)return;let v=t.value;const f=t.dataset.bf;
-    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=b.name;return}}if(f==='level')v=+v;
-    const nb={...b,[f]:v};if(f==='cab'){nb.level=Math.min(nb.level||1,maxLevel(S.cabinets.get(v)))}if(f==='style'&&v==='open'&&!nb.content)nb.content='cables';
+    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=b.name;return}}if(f==='level'||f==='slot')v=+v;
+    const nb={...b,[f]:v};if(f==='cab'){nb.level=Math.min(nb.level||1,maxLevel(S.cabinets.get(v)))}
+    if(f==='style'&&v==='open'&&!CONTENTS.some(c=>c[0]===nb.content))nb.content='cables';
+    if(f==='style'&&v==='battery'&&!BATS.some(c=>c[0]===nb.content))nb.content='big';
     put('boxes',selected.id,nb)}
-  if(t.dataset.cf&&selected){const c=S.cabinets.get(selected.id);if(!c)return;let v=t.value;if(t.dataset.cf==='name'){v=v.trim().slice(0,40);if(!v){t.value=c.name;return}}
-    put('cabinets',selected.id,{...c,[t.dataset.cf]:v});
-    if(t.dataset.cf==='kind')for(const[bid,b]of S.boxes)if(b.cab===selected.id&&(b.level||1)>maxLevel({kind:v}))put('boxes',bid,{...b,level:maxLevel({kind:v})})}});
+  if(t.dataset.cf&&selected){const c=S.cabinets.get(selected.id);if(!c)return;let v=t.value;const f=t.dataset.cf;
+    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=c.name;return}}if(f==='levels')v=+v;
+    const nc={...c,[f]:v};put('cabinets',selected.id,nc);if(f==='kind'||f==='levels')clampBoxes(selected.id,nc);if(f==='wall')map.fit()}});
 $('#panel').addEventListener('click',e=>{
-  const sz=e.target.closest('[data-size]'),co=e.target.closest('[data-color]'),pk=e.target.closest('[data-pick]'),pc=e.target.closest('[data-pc]');
-  if(sz&&selected){const b=S.boxes.get(selected.id);if(b)put('boxes',selected.id,{...b,size:sz.dataset.size})}
-  if(co&&selected){const b=S.boxes.get(selected.id);if(b)put('boxes',selected.id,{...b,color:co.dataset.color})}
-  if(pk){selectBox(pk.dataset.pick);map.focusSet(new Set([pk.dataset.pick]))}
-  if(!pc)return;const a=pc.dataset.pc;
+  const g=k=>e.target.closest(`[${k}]`);let x;
+  if(x=g('data-size'))editBox({size:x.dataset.size});
+  if(x=g('data-color'))editBox({color:x.dataset.color});
+  if(x=g('data-depth'))editBox({depth:x.dataset.depth});
+  if(x=g('data-cc'))editBox({cableColor:x.dataset.cc});
+  if(x=g('data-charged'))editBox({charged:x.dataset.charged==='1'});
+  if(x=g('data-pick')){selectBox(x.dataset.pick);map.focusSet(new Set([x.dataset.pick]))}
+  const pc=g('data-pc');if(!pc)return;const a=pc.dataset.pc;
   if(a==='close'){selected=null;renderPanel();map.rebuild()}
   if(a==='addbox'){const cab=selected&&selected.kind==='cab'?selected.id:(cabsSorted()[0]||[''])[0];const id=uid();
-    put('boxes',id,{name:'ארגז '+(S.boxes.size+1),color:'#2f5fa7',size:'m',style:'closed',content:'cables',cab,level:1,t:Date.now()});selectBox(id);setTimeout(()=>$('#panel [data-bf=name]')?.select(),50)}
-  if(a==='addcab'){const id=uid(),mx=Math.max(0,...[...S.cabinets.values()].map(c=>c.order||0));put('cabinets',id,{name:'ארון '+(S.cabinets.size+1),kind:'shelf',order:mx+1});selected={kind:'cab',id};renderPanel();map.rebuild();map.fit()}
+    put('boxes',id,{name:'ארגז '+(S.boxes.size+1),color:'#2f5fa7',size:'m',style:'closed',content:'cables',cab,level:1,depth:'full',t:Date.now()});selectBox(id);setTimeout(()=>$('#panel [data-bf=name]')?.select(),50)}
+  if(a==='addcab'){const id=uid(),mx=Math.max(0,...[...S.cabinets.values()].map(c=>c.order||0));put('cabinets',id,{name:'ארון '+(S.cabinets.size+1),kind:'shelf',levels:4,wall:'back',order:mx+1});selected={kind:'cab',id};renderPanel();map.rebuild();map.fit()}
   if(a==='delbox'){const id=selected.id,b=S.boxes.get(id);selected=null;del('boxes',id);undoToast(`הארגז ״${b.name}״ נמחק — הפריטים שבו נשארו ברשימה`,()=>{put('boxes',id,b)})}
   if(a==='delcab'){const id=selected.id,c=S.cabinets.get(id);selected=null;del('cabinets',id);undoToast(`הארון ״${c.name}״ נמחק — הארגזים שבו עברו לרצפה`,()=>put('cabinets',id,c))}
-  if(a==='right'||a==='left'){const L=cabsSorted(),k=L.findIndex(x=>x[0]===selected.id),j=a==='right'?k-1:k+1;if(j<0||j>=L.length)return;
-    const A=L[k],B=L[j];L.forEach(([cid,c],n)=>{if((c.order||0)!==n+1)put('cabinets',cid,{...c,order:n+1})});
-    const oa=j+1,ob=k+1;put('cabinets',A[0],{...S.cabinets.get(A[0]),order:oa});put('cabinets',B[0],{...S.cabinets.get(B[0]),order:ob})}
+  if(a==='right'||a==='left'){const wall=S.cabinets.get(selected.id).wall||'back';
+    const L=cabsSorted().filter(([,c])=>(c.wall||'back')===wall),k=L.findIndex(x=>x[0]===selected.id),j=a==='right'?k-1:k+1;if(j<0||j>=L.length)return;
+    const ords=L.map(([,c])=>c.order||0).sort((p,q)=>p-q),uniq=new Set(ords).size===ords.length?ords:ords.map((_,n)=>n+1);
+    [L[k],L[j]]=[L[j],L[k]];L.forEach(([cid,c],n)=>{if((c.order||0)!==uniq[n])put('cabinets',cid,{...S.cabinets.get(cid),order:uniq[n]})})}
 });
 
 /* ---------- toast with undo ---------- */
@@ -435,15 +462,15 @@ $('#bApply').onclick=()=>{
   let d;try{d=JSON.parse($('#bText').value)}catch{toast('הטקסט אינו גיבוי תקין');return}
   if(!d||typeof d!=='object'){toast('הטקסט אינו גיבוי תקין');return}
   const clean={
-    cabinets:o=>({name:str(o.name,40)||'ארון',kind:o.kind==='flam'?'flam':'shelf',order:+o.order||0}),
-    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:CONTENTS.some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(4,+o.level||1)),t:+o.t||Date.now()}),
+    cabinets:o=>({name:str(o.name,40)||'ארון',kind:['flam','locker'].includes(o.kind)?o.kind:'shelf',levels:Math.max(2,Math.min(6,+o.levels||4)),wall:['left','right'].includes(o.wall)?o.wall:'back',order:+o.order||0}),
+    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,t:+o.t||Date.now()}),
     types:o=>({name:str(o.name,60)||'סוג',desc:str(o.desc,160),battery:!!o.battery}),
     items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
   let n=0;COLS.forEach(c=>(Array.isArray(d[c])?d[c]:[]).forEach(o=>{if(o&&typeof o==='object'){put(c,okId(o.id)?o.id:uid(),clean[c](o));n++}}));
   toast(n?`נטענו ${n} רשומות`:'לא נמצאו נתונים בגיבוי');if(n)$('#bArea').hidden=true};
 
 /* ---------- 3D map ---------- */
-const map={ready:false,objs:[],pick:[],
+const map={ready:false,pick:[],hl:[],
   init(){
     if(!window.THREE||!THREE.OrbitControls){$('#figLoad').textContent='לא ניתן לטעון את המפה התלת־ממדית כרגע. שאר האפליקציה עובדת.';return}
     const T=THREE,fig=$('#fig');$('#figLoad').remove();
@@ -452,9 +479,9 @@ const map={ready:false,objs:[],pick:[],
     this.c=new T.PerspectiveCamera(42,1,.05,100);
     s.add(new T.HemisphereLight(0xffffff,0x8a8f94,.85));
     const dl=new T.DirectionalLight(0xffffff,.75);dl.position.set(-3,6,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
-    Object.assign(dl.shadow.camera,{left:-8,right:8,top:6,bottom:-2});s.add(dl);
+    Object.assign(dl.shadow.camera,{left:-8,right:8,top:6,bottom:-4});s.add(dl);
     this.room=new T.Group();s.add(this.room);this.g=new T.Group();s.add(this.g);
-    const ctl=this.ctl=new T.OrbitControls(this.c,r.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-.05;ctl.minDistance=.6;ctl.maxDistance=20;
+    const ctl=this.ctl=new T.OrbitControls(this.c,r.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-.05;ctl.minDistance=.5;ctl.maxDistance=24;
     this.ray=new T.Raycaster();let down=null;
     r.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
     r.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<7)this.click(e);down=null});
@@ -475,35 +502,74 @@ const map={ready:false,objs:[],pick:[],
     x.fillText(text,w/2,h/2+2);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t},
   sprite(text,scale=.5){const t=this.texLabel(text,{bg:'rgba(255,255,255,.92)',w:512,h:110});
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(scale*4.65,scale,1);sp.renderOrder=5;return sp},
-  clear(){this.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.dispose()})}});this.g.clear();this.pick=[];this.hl=[]},
-  /* cabinets */
-  shelfCab(c,id){const T=THREE,G=new T.Group(),W=1.6,D=.6,LH=.52,H=4*LH+.1;
+  clear(){this.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.dispose()})}});this.g.clear();this.hl=[]},
+  plate(text,w,h,opt){return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:this.texLabel(text,{w:512,h:Math.max(32,Math.round(512*h/w)),...opt})}))},
+  /* cabinets: local origin at floor, centre; front faces local +z */
+  shelfCab(c,id){const T=THREE,G=new T.Group(),n=maxLevel(c),W=1.6,D=.6,LH=n<=3?.62:.52,H=n*LH+.1;
     const steel=this.mat(0x8d949a,{metalness:.55,roughness:.45}),dark=this.mat(0x6d7379,{metalness:.5,roughness:.5});
     const post=new T.BoxGeometry(.045,H,.045);[[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>G.add(this.mesh(post,dark,a*(W/2-.02),H/2,b*(D/2-.02))));
-    const deck=new T.BoxGeometry(W,.03,D);for(let l=0;l<=4;l++)G.add(this.mesh(deck,steel,0,.06+l*LH,0));
-    const lip=new T.BoxGeometry(W,.05,.015);for(let l=0;l<=4;l++)G.add(this.mesh(lip,dark,0,.06+l*LH,D/2));
-    const back=this.mesh(new T.BoxGeometry(W,H,.01),this.mat(0x9aa1a7,{metalness:.4,roughness:.6}),0,H/2,-D/2+.005);G.add(back);
-    for(let l=1;l<=4;l++){const p=new T.Mesh(new T.PlaneGeometry(.22,.08),new T.MeshBasicMaterial({map:this.texLabel(String(l),{w:128,h:48,bg:'#fff'})}));p.position.set(W/2-.16,.06+(l-1)*LH-.005,D/2+.009);p.position.y=.06+(l-1)*LH;p.position.z=D/2+.01;p.position.y-=.0;G.add(p)}
+    const deck=new T.BoxGeometry(W,.03,D),lip=new T.BoxGeometry(W,.05,.015);
+    for(let l=0;l<=n;l++){G.add(this.mesh(deck,steel,0,.06+l*LH,0));G.add(this.mesh(lip,dark,0,.06+l*LH,D/2))}
+    G.add(this.mesh(new T.BoxGeometry(W,H,.01),this.mat(0x9aa1a7,{metalness:.4,roughness:.6}),0,H/2,-D/2+.005));
+    for(let l=1;l<=n;l++){const p=this.plate(String(l),.12,.045);p.position.set(W/2-.1,.06+(l-1)*LH,D/2+.009);G.add(p)}
     G.traverse(o=>o.userData.cab=id);
-    return{G,W,D,H,levelY:l=>.06+(l-1)*LH+.015,levelW:W-.08,levelH:l=>l===4?.7:LH-.04,top:H,label:H+.2}},
+    return{G,W,D,H,levelY:l=>.06+(l-1)*LH+.015,levelW:()=>W-.08,levelH:l=>l===n?.7:LH-.04,zc:0,label:H+.22}},
+  doors(G,W,D,H,mat,lab){const T=THREE;
+    return [[-1,-1.85],[1,1.85]].map(([s,ang])=>{const piv=new T.Group();piv.position.set(s*W/2,0,D/2);piv.rotation.y=ang;
+      const dw=W/2-.005;piv.add(this.mesh(new T.BoxGeometry(dw,H-.02,.025),mat,-s*dw/2,H/2,.012));
+      if(lab){const lp=new T.Mesh(new T.PlaneGeometry(dw*.8,dw*.8*150/512),new T.MeshBasicMaterial({map:lab}));lp.position.set(-s*dw/2,H*.62,.026);piv.add(lp)}
+      piv.add(this.mesh(new T.BoxGeometry(.02,.14,.03),this.mat(0x222222,{metalness:.6}),-s*(dw-.06),H/2,.04));G.add(piv);return piv})},
+  body(G,W,D,H,t,outer,inner){const T=THREE;
+    G.add(this.mesh(new T.BoxGeometry(W,t,D),outer,0,t/2,0));G.add(this.mesh(new T.BoxGeometry(W,t,D),outer,0,H-t/2,0));
+    G.add(this.mesh(new T.BoxGeometry(t,H,D),outer,-W/2+t/2,H/2,0));G.add(this.mesh(new T.BoxGeometry(t,H,D),outer,W/2-t/2,H/2,0));
+    G.add(this.mesh(new T.BoxGeometry(W,H,t),inner,0,H/2,-D/2+t/2))},
   flamCab(c,id){const T=THREE,G=new T.Group(),W=1.15,D=.55,H=1.45,t=.03;
     const y=this.mat(0xf2c200,{metalness:.25,roughness:.45}),yi=this.mat(0xe0b400,{metalness:.2,roughness:.6});
-    G.add(this.mesh(new T.BoxGeometry(W,t,D),y,0,t/2,0));G.add(this.mesh(new T.BoxGeometry(W,t,D),y,0,H-t/2,0));
-    G.add(this.mesh(new T.BoxGeometry(t,H,D),y,-W/2+t/2,H/2,0));G.add(this.mesh(new T.BoxGeometry(t,H,D),y,W/2-t/2,H/2,0));
-    G.add(this.mesh(new T.BoxGeometry(W,H,t),yi,0,H/2,-D/2+t/2));
-    const mid=H/2;G.add(this.mesh(new T.BoxGeometry(W-2*t,.02,D-t),yi,0,mid,0));
-    G.add(this.mesh(new T.BoxGeometry(W-2*t,.04,.04),yi,0,.08,D/2-.05));
-    const lab=this.texLabel('חומרים דליקים',{w:512,h:150,bg:'#f2c200',fg:'#c0161d',border:'#c0161d'});
-    [[-1,-1.85],[1,1.85]].forEach(([s,ang])=>{const piv=new T.Group();piv.position.set(s*W/2,0,D/2);piv.rotation.y=ang;
-      const dw=W/2-.005,door=this.mesh(new T.BoxGeometry(dw,H-.02,.025),y,-s*dw/2,H/2,.012);piv.add(door);
-      const lp=new T.Mesh(new T.PlaneGeometry(dw*.8,dw*.8*150/512),new T.MeshBasicMaterial({map:lab}));lp.position.set(-s*dw/2,H*.62,.026);piv.add(lp);
-      const hd=this.mesh(new T.BoxGeometry(.02,.14,.03),this.mat(0x222222,{metalness:.6}),-s*(dw-.06),H/2,.04);piv.add(hd);G.add(piv)});
+    this.body(G,W,D,H,t,y,yi);const mid=H/2;G.add(this.mesh(new T.BoxGeometry(W-2*t,.02,D-t),yi,0,mid,0));
+    this.doors(G,W,D,H,y,this.texLabel('חומרים דליקים',{w:512,h:150,bg:'#f2c200',fg:'#c0161d',border:'#c0161d'}));
     G.traverse(o=>o.userData.cab=id);
-    return{G,W,D,H,levelY:l=>l===1?t:l===2?mid+.01:H,levelW:l=>l===3?W-.02:W-2*t-.04,levelH:l=>l===3?.6:mid-t-.03,top:H,label:H+.75}},
-  /* boxes */
-  sticker(text,w,h){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:this.texLabel(text,{w:512,h:Math.round(512*h/w)||128,bg:'#fbfbf7'})}));return p},
+    return{G,W,D,H,levelY:l=>l===1?t:l===2?mid+.01:H,levelW:l=>l===3?W-.02:W-2*t-.04,levelH:l=>l===3?.6:mid-t-.03,zc:-.02,label:H+.78}},
+  lockerCab(c,id){const T=THREE,G=new T.Group(),W=.9,D=.55,H=1.85,t=.025;
+    const m=this.mat(0x7c878d,{metalness:.45,roughness:.5}),mi=this.mat(0x6c767c,{metalness:.35,roughness:.6});
+    this.body(G,W,D,H,t,m,mi);const mid=H*.5;G.add(this.mesh(new T.BoxGeometry(W-2*t,.02,D-t),mi,0,mid,0));
+    const ps=this.doors(G,W,D,H,m,null);const vent=new T.BoxGeometry(W/2*.6,.012,.004),vm=this.mat(0x2c3236);
+    ps.forEach((piv,k)=>{const s=k?1:-1;for(let n=0;n<4;n++){const v=new T.Mesh(vent,vm);v.position.set(-s*(W/4),H-.14-n*.035,.026);piv.add(v)}
+      const p=this.plate(c.name,W/2*.7,.06);p.position.set(-s*(W/4),H*.7,.026);piv.add(p)});
+    G.traverse(o=>o.userData.cab=id);
+    return{G,W,D,H,levelY:l=>l===1?t:mid+.01,levelW:()=>W-2*t-.04,levelH:l=>l===1?mid-t-.03:H-mid-.06,zc:-.02,label:H+.22}},
+  /* boxes: origin at bottom centre */
+  sticker(text,w,h,bg='#fbfbf7',fg='#16191c'){return this.plate(text,w,h,{bg,fg})},
+  coils(G,w,h,d,color,tube,plug){const T=THREE,R=Math.min(w,d)*.3,cm=this.mat(color,{roughness:.45});
+    for(let n=0;n<4;n++){const tor=this.mesh(new T.TorusGeometry(R*(1-n*.06),tube,8,28),cm,(n%2?.05:-.05)*w,h*.22+n*Math.max(.03,tube*2.2),(n%2?-.03:.03));tor.rotation.x=Math.PI/2+(n-1.5)*.16;G.add(tor)}
+    if(plug){const pm=this.mat(plug.c,{roughness:.4,metalness:plug.m||0,transparent:!!plug.o,opacity:plug.o||1});
+      [[-.28,.1],[.25,-.15],[.05,.3]].forEach(([a,b],k)=>{const p=this.mesh(new T.BoxGeometry(...plug.s),pm,a*w,h*.22+4*Math.max(.03,tube*2.2)+.01,b*d);p.rotation.y=k*1.1;G.add(p)})}
+    return h+.02},
+  content(G,k,b,w,h,d){const T=THREE,blk=this.mat(0x1c1e21,{roughness:.5});
+    const PL={net:{c:0xdfe9ee,s:[.02,.016,.032],o:.75},dvi:{c:0xe8e8e2,s:[.06,.022,.035]},vga:{c:0x2b59c3,s:[.045,.02,.03]},hdmi:{c:0x16181a,s:[.026,.01,.024],m:.3},
+      split:{c:0x16181a,s:[.03,.018,.03]},power:{c:0x111214,s:[.045,.035,.05]},cables:null};
+    if(['cables','net','dvi','vga','hdmi','split','power'].includes(k)){
+      const col=k==='net'||k==='cables'?(b.cableColor||(k==='net'?'#2b59c3':'#1c1e21')):k==='power'?'#111214':'#1c1e21';
+      return this.coils(G,w,h,d,new T.Color(col),k==='power'?.02:k==='net'?.011:.014,PL[k])}
+    if(k==='screen'){const sc=new T.Group();sc.add(this.mesh(new T.BoxGeometry(w*.85,h*1.15,.03),blk));
+      const face=new T.Mesh(new T.PlaneGeometry(w*.78,h),this.mat(0x24364f,{roughness:.2,metalness:.3,emissive:0x0b1626}));face.position.z=.016;sc.add(face);
+      sc.position.set(0,h*.62,-d*.12);sc.rotation.x=-.18;G.add(sc);return h*1.22}
+    if(k==='keyboards'){for(let n=0;n<4;n++){const kb=this.mesh(new T.BoxGeometry(w*.86,.028,d*.36),this.mat(n%2?0x2a2d31:0x3a3e43),0,h*.2+n*.05,(n%2?.06:-.07)*d);kb.rotation.x=n%2?-.5:.35;kb.rotation.z=(n-1.5)*.05;G.add(kb)}return h+.05}
+    if(k==='mice'){const geo=new T.SphereGeometry(.03,14,10);[[-.25,-.2],[.15,-.25],[.3,.15],[-.1,.2],[0,0],[-.3,.1]].forEach(([a,c],n)=>{
+      const m=this.mesh(geo,this.mat(n%3?0x2a2d31:0x8a9096,{roughness:.35}),a*w,h*.55+(n%2)*.02,c*d);m.scale.set(1,.5,1.6);m.rotation.y=n*.9;G.add(m)});return h+.02}
+    if(k==='finger'){const scr=this.mat(0x2fd27a,{emissive:0x0f5a33,roughness:.3});[[-.25,-.15],[.2,-.2],[.25,.2],[-.15,.2]].forEach(([a,c],n)=>{
+      const f=new T.Group();f.add(this.mesh(new T.BoxGeometry(.065,.03,.09),this.mat(0x1f2124,{roughness:.4})));const s=new T.Mesh(new T.PlaneGeometry(.035,.045),scr);s.rotation.x=-Math.PI/2;s.position.y=.016;f.add(s);
+      f.position.set(a*w,h*.55+(n%2)*.025,c*d);f.rotation.set((n%2?.3:-.2),n*.7,0);G.add(f)});return h+.03}
+    if(k==='parts'){const pcb=this.mat(0x1f6b3a,{roughness:.5});
+      const mb=this.mesh(new T.BoxGeometry(w*.55,.008,d*.45),pcb,-w*.08,h*.55,-d*.05);mb.rotation.set(-.6,.2,0);G.add(mb);
+      for(let n=0;n<3;n++){const ram=this.mesh(new T.BoxGeometry(.13,.035,.006),pcb,w*.18,h*.45+n*.02,d*.18-n*.05);ram.rotation.set(0,.4,.5);G.add(ram)}
+      const fan=this.mesh(new T.CylinderGeometry(.045,.045,.025,18),this.mat(0x1c1e21),w*.22,h*.6,-d*.2);fan.rotation.x=.5;G.add(fan);
+      const hdd=this.mesh(new T.BoxGeometry(.1,.026,.07),this.mat(0xb8bdc2,{metalness:.7,roughness:.3}),-w*.2,h*.42,d*.2);hdd.rotation.z=.3;G.add(hdd);return h+.04}
+    if(k==='phone'){const ph=new T.Group();ph.add(this.mesh(new T.BoxGeometry(w*.42,.07,d*.36),this.mat(0x2a2d31),0,.035,0));
+      const hs=this.mesh(new T.CapsuleGeometry(.022,w*.3,4,8),blk,0,.095,0);hs.rotation.z=Math.PI/2;ph.add(hs);
+      ph.position.set(0,h*.45,0);ph.rotation.x=-.25;G.add(ph);return h*.75}
+    return h},
   buildBox(b,dims,avH=1){const T=THREE,G=new T.Group(),[w,h,d]=dims,col=new T.Color(/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#2f5fa7');let top=h;
-    const st=b.style||'closed';
+    const st=b.style||'closed',lw=Math.min(w*.75,.3),lh=Math.min(h*.3,lw*.3);
     if(st==='closed'){
       G.add(this.mesh(new T.BoxGeometry(w,h*.86,d),this.mat(col),0,h*.43,0));
       G.add(this.mesh(new T.BoxGeometry(w*1.02,h*.15,d*1.02),this.mat(col.clone().multiplyScalar(.82)),0,h*.925,0));
@@ -513,16 +579,22 @@ const map={ready:false,objs:[],pick:[],
       G.add(this.mesh(new T.BoxGeometry(w,th,d),m,0,th/2,0));
       G.add(this.mesh(new T.BoxGeometry(w,h,th),m,0,h/2,d/2-th/2));G.add(this.mesh(new T.BoxGeometry(w,h,th),m,0,h/2,-d/2+th/2));
       G.add(this.mesh(new T.BoxGeometry(th,h,d),m,w/2-th/2,h/2,0));G.add(this.mesh(new T.BoxGeometry(th,h,d),m,-w/2+th/2,h/2,0));
-      const s=this.sticker(b.name,w*.7,Math.min(h*.3,w*.7*.3));s.position.set(0,h*.5,d/2+.002);G.add(s);
-      const k=b.content||'cables',blk=this.mat(0x1c1e21,{roughness:.5});
-      if(k==='cables'){[0x1c1e21,0x2b59c3,0x1c1e21,0xd0d0d0].forEach((c,n)=>{const tor=this.mesh(new T.TorusGeometry(Math.min(w,d)*.3,.016,8,28),this.mat(c,{roughness:.4}),(n%2?.04:-.04)*w,h*.25+n*.035,(n%2?-.03:.03));tor.rotation.x=Math.PI/2+(n-1.5)*.18;G.add(tor)});top=h+.03}
-      if(k==='screen'){const sc=new T.Group();sc.add(this.mesh(new T.BoxGeometry(w*.85,h*1.15,.03),blk));
-        const face=new T.Mesh(new T.PlaneGeometry(w*.78,h*1.0),this.mat(0x24364f,{roughness:.2,metalness:.3,emissive:0x0b1626}));face.position.z=.016;sc.add(face);
-        sc.position.set(0,h*.62,-d*.12);sc.rotation.x=-.18;G.add(sc);top=h*1.22}
-      if(k==='keyboards'){for(let n=0;n<4;n++){const kb=this.mesh(new T.BoxGeometry(w*.86,.028,d*.36),this.mat(n%2?0x2a2d31:0x3a3e43),0,h*.2+n*.05,(n%2?.06:-.07)*d);kb.rotation.x=n%2?-.5:.35;kb.rotation.z=(n-1.5)*.05;G.add(kb)}top=h+.05}
-      if(k==='phone'){const ph=new T.Group();ph.add(this.mesh(new T.BoxGeometry(w*.42,.07,d*.36),this.mat(0x2a2d31),0,.035,0));
-        const hs=this.mesh(new T.CapsuleGeometry(.022,w*.3,4,8),blk,0,.095,0);hs.rotation.z=Math.PI/2;ph.add(hs);
-        ph.position.set(0,h*.45,0);ph.rotation.x=-.25;G.add(ph);top=h*.7}
+      const s=this.sticker(b.name,lw,lh);s.position.set(0,h*.5,d/2+.002);G.add(s);
+      top=this.content(G,b.content||'cables',b,w,h,d);
+    }else if(st==='battery'){
+      const tray=this.mat(col.clone().lerp(new T.Color(0x2a2d31),.6),{roughness:.8}),th=.012,th2=h*.4;
+      G.add(this.mesh(new T.BoxGeometry(w,th,d),tray,0,th/2,0));
+      [[0,d/2-th/2,w,th],[0,-d/2+th/2,w,th]].forEach(([x,z,a,c])=>G.add(this.mesh(new T.BoxGeometry(a,th2,c),tray,x,th2/2,z)));
+      [w/2-th/2,-w/2+th/2].forEach(x=>G.add(this.mesh(new T.BoxGeometry(th,th2,d),tray,x,th2/2,0)));
+      const bm=this.mat(0x141516,{roughness:.55});
+      if((b.content||'big')==='big'){const n=Math.max(2,Math.floor((w-.03)/.052)),bh=h*.88,lab=this.mat(0x5b6066);
+        for(let k=0;k<n;k++){const x=w/2-.03-k*((w-.06)/(n-1||1));G.add(this.mesh(new T.BoxGeometry(.04,bh,d*.72),bm,x,bh/2+th,0));G.add(this.mesh(new T.BoxGeometry(.041,bh*.25,d*.3),lab,x,bh*.6,0))}
+        top=h*.88+th}
+      else{const cols=Math.max(2,Math.floor((w-.03)/.034)),rows=Math.max(1,Math.floor((d-.03)/.05)),bh=h*.6,tip=this.mat(0x3a3e43);
+        for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const x=w/2-.025-k*((w-.05)/(cols-1||1)),z=-d/2+.03+r*((d-.06)/(rows-1||1));
+          G.add(this.mesh(new T.BoxGeometry(.026,bh,.042),bm,x,bh/2+th,z));G.add(this.mesh(new T.BoxGeometry(.018,.012,.02),tip,x,bh+th+.006,z))}
+        top=h*.6+.03}
+      const s=this.sticker(b.name,w*.8,Math.min(th2*.8,w*.8*.22),b.charged?'#1f9d55':'#f08c00','#ffffff');s.position.set(0,th2*.5,d/2+.003);G.add(s);
     }else if(st==='worn'){
       const iron=this.mat(col.clone().lerp(new T.Color(0x4a4036),.6),{metalness:.6,roughness:.9}),edge=this.mat(0x2e2a26,{metalness:.7,roughness:.6});
       G.add(this.mesh(new T.BoxGeometry(w,h,d),iron,0,h/2,0));
@@ -534,7 +606,7 @@ const map={ready:false,objs:[],pick:[],
       G.add(this.mesh(new T.BoxGeometry(bw,bh,bd),bag,-w*.08,h+bh/2,0));
       G.add(this.mesh(new T.BoxGeometry(bw*.9,bh*.35,.03),this.mat(0x4b5535,{roughness:.95}),-w*.08,h+bh*.55,bd/2+.01));
       const strap=this.mesh(new T.TorusGeometry(bw*.32,.01,6,20,Math.PI),this.mat(0x3c4430),-w*.08,h+bh,0);strap.rotation.y=Math.PI/2;G.add(strap);
-      const ant=this.mesh(new T.CylinderGeometry(.006,.006,bh*.8,6),blkMat(),-w*.08+bw*.4,h+bh+bh*.4-.02,-bd*.3);G.add(ant);
+      G.add(this.mesh(new T.CylinderGeometry(.006,.006,bh*.8,6),this.mat(0x1c1e21),-w*.08+bw*.4,h+bh+bh*.4-.02,-bd*.3));
       top=h+bh*1.8;
     }else{
       const D2=Math.min(.42,Math.max(h,d)),R=D2/2,flange=this.mat(col,{roughness:.8}),core=this.mat(0x18191b,{roughness:.5});
@@ -546,52 +618,67 @@ const map={ready:false,objs:[],pick:[],
     }
     return{G,top}},
   dims(b){return{s:[.3,.2,.28],m:[.42,.28,.38],l:[.56,.36,.5]}[b.size||'m']},
+  /* lay out one shelf level: slots run right (+x) to left; each slot holds a full-depth box or a back + front pair */
+  place(L,parent,y,zc,avail,maxD,avH,placed){
+    L.sort((a,b)=>(a[1].slot||1e9)-(b[1].slot||1e9)||(a[1].t||0)-(b[1].t||0));
+    let next=Math.max(0,...L.map(([,b])=>b.slot||0));const slots=new Map();
+    L.forEach(e=>{const s=e[1].slot||++next;if(!slots.has(s))slots.set(s,[]);slots.get(s).push(e)});
+    const keys=[...slots.keys()].sort((a,b)=>a-b),g=.03;
+    const sw=keys.map(k=>Math.max(...slots.get(k).map(([,b])=>this.dims(b)[0])));
+    const tw=sw.reduce((a,b)=>a+b,0)+g*(keys.length-1),mh=Math.max(...L.map(([,b])=>this.dims(b)[1]));
+    const sc=Math.min(1,avail/tw,(avH-.03)/mh);let px=tw*sc/2;
+    keys.forEach((k,n)=>{const w0=sw[n]*sc,cx=px-w0/2;px-=w0+g*sc;
+      slots.get(k).forEach(([id,b],m)=>{const dp=b.depth||'full',bd=this.dims(b);let dep=dp==='full'?'full':dp;
+        if(dp==='full'&&slots.get(k).length>1)dep=m?'front':'back';
+        const half=dep!=='full',d=Math.min(bd[2]*sc,half?maxD/2-.02:maxD),z=dep==='back'?zc-maxD/2+d/2+.01:dep==='front'?zc+maxD/2-d/2-.01:zc;
+        const{G,top}=this.buildBox(b,[bd[0]*sc,bd[1]*sc,d],avH);G.position.set(cx,y,z);G.userData.isBox=true;G.traverse(o=>o.userData.box=id);parent.add(G);placed.push([id,G,top])})})},
   rebuild(){if(!this.ready)return;const T=THREE;this.clear();
-    const marked=markedBoxes(),cabs=cabsSorted(),gap=.45,built=[];
-    cabs.forEach(([id,c])=>built.push({id,c,...(c.kind==='flam'?this.flamCab(c,id):this.shelfCab(c,id))}));
-    const total=built.reduce((s,x)=>s+x.W,0)+gap*Math.max(0,built.length-1);let x=total/2;
-    built.forEach(B=>{B.x=x-B.W/2;x-=B.W+gap;B.G.position.set(B.x,0,B.D/2+.05);this.g.add(B.G);
-      const lb=this.sprite(B.c.name,.17);lb.position.set(B.x,B.label,B.D/2);this.g.add(lb);this.pick.push(...B.G.children)});
-    this.buildRoom(Math.max(total,2));
-    // boxes
-    const groups=new Map(),floor=[];
+    const marked=markedBoxes(),built=[],gap=.45;
+    cabsSorted().forEach(([id,c])=>{const k=c.kind==='flam'?this.flamCab(c,id):c.kind==='locker'?this.lockerCab(c,id):this.shelfCab(c,id);built.push({id,c,wall:['left','right'].includes(c.wall)?c.wall:'back',...k})});
+    const back=built.filter(B=>B.wall==='back'),total=Math.max(2,back.reduce((s,x)=>s+x.W,0)+gap*Math.max(0,back.length-1));
+    const sideD=wl=>Math.max(0,...built.filter(B=>B.wall===wl).map(B=>B.D)),hw={left:total/2+(sideD('left')?sideD('left')+.35:1.5),right:total/2+(sideD('right')?sideD('right')+.35:1.5)};
+    this.bw=total;let x=total/2;back.forEach(B=>{B.G.position.set(x-B.W/2,0,B.D/2+.05);x-=B.W+gap});
+    const backD=Math.max(.6,...back.map(B=>B.D));let zmax=2.5;
+    ['left','right'].forEach(wl=>{let z=backD+.55;built.filter(B=>B.wall===wl).forEach(B=>{const s=wl==='left'?1:-1;
+      B.G.rotation.y=s*Math.PI/2;B.G.position.set(-s*(hw[wl]-B.D/2-.05),0,z+B.W/2);z+=B.W+.2});zmax=Math.max(zmax,z)});
+    built.forEach(B=>{this.g.add(B.G);B.G.updateMatrixWorld(true);const lb=this.sprite(B.c.name,.17);lb.position.copy(B.G.localToWorld(new T.Vector3(0,B.label,0)));this.g.add(lb)});
+    this.buildRoom(hw.left,hw.right,zmax+1.2);
+    const groups=new Map(),floor=[],placed=[];
     for(const[id,b]of S.boxes){const B=built.find(q=>q.id===b.cab);if(!B){floor.push([id,b]);continue}
-      const l=Math.min(b.level||1,maxLevel(B.c));const k=b.cab+'|'+l;if(!groups.has(k))groups.set(k,{B,l,L:[]});groups.get(k).L.push([id,b])}
-    const place=(L,cx,y,z,avail,maxD,avH=1)=>{L.sort((a,b)=>(a[1].t||0)-(b[1].t||0));
-      const ds=L.map(([,b])=>this.dims(b)),g=.03,tw=ds.reduce((s,d)=>s+d[0],0)+g*(L.length-1),sc=Math.min(1,avail/tw,maxD/Math.max(...ds.map(d=>d[2])),(avH-.03)/Math.max(...ds.map(d=>d[1])));
-      let px=cx+tw*sc/2;
-      L.forEach(([id,b],n)=>{const dm=ds[n].map(v=>v*sc);const{G,top}=this.buildBox(b,dm,avH);px-=dm[0]/2;G.position.set(px,y,z);px-=dm[0]/2+g*sc;
-        G.traverse(o=>o.userData.box=id);this.g.add(G);this.pick.push(G);
-        const w=worstOf(id);
-        if(w){const dot=new T.Mesh(new T.SphereGeometry(.045,16,12),new T.MeshBasicMaterial({color:w.c}));dot.position.set(0,top+.07,0);dot.userData.box=id;G.add(dot);
-          const ring=new T.Mesh(new T.RingGeometry(.045,.058,20),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));ring.position.copy(dot.position);ring.lookAt(0,top+.07,5);G.add(ring)}
-        const isSel=selected&&selected.kind==='box'&&selected.id===id;
-        if(marked.has(id)||isSel){const bb=new T.Box3().setFromObject(G),sz=bb.getSize(new T.Vector3()),ct=bb.getCenter(new T.Vector3());
-          const ln=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(sz.x+.04,sz.y+.04,sz.z+.04)),new T.LineBasicMaterial({color:isSel?0x2f7de1:0xff5a00,transparent:true,depthTest:false}));
-          ln.position.copy(ct);ln.renderOrder=4;this.g.add(ln);if(marked.has(id))this.hl.push(ln);else ln.material.opacity=1}
-      })};
-    for(const{B,l,L}of groups.values()){const avail=typeof B.levelW==='function'?B.levelW(l):B.levelW;
-      place(L,B.x,B.levelY(l),B.D/2+.05+(B.c.kind==='flam'&&l<3?-.02:0),avail,B.D-.06,B.levelH(l))}
-    if(floor.length)place(floor,0,0,1.3,Math.max(total,2),.6);
-    this.bounds={w:Math.max(total,2),h:Math.max(2.2,...built.map(b=>b.label+.15))};
+      const l=Math.min(b.level||1,maxLevel(B.c)),k=b.cab+'|'+l;if(!groups.has(k))groups.set(k,{B,l,L:[]});groups.get(k).L.push([id,b])}
+    for(const{B,l,L}of groups.values())this.place(L,B.G,B.levelY(l),B.zc,B.levelW(l),B.D-.06,B.levelH(l),placed);
+    if(floor.length){const fg=new T.Group();fg.position.set(0,0,zmax-.4);this.g.add(fg);this.place(floor,fg,0,0,total,.6,1,placed)}
+    this.g.updateMatrixWorld(true);
+    placed.forEach(([id,G,top])=>{const w=worstOf(id);
+      if(w){const dot=new T.Mesh(new T.SphereGeometry(.045,16,12),new T.MeshBasicMaterial({color:w.c}));dot.position.set(0,top+.07,0);dot.userData.box=id;G.add(dot);
+        const rim=new T.Mesh(new T.SphereGeometry(.057,16,12),new T.MeshBasicMaterial({color:0xffffff,side:T.BackSide}));rim.position.copy(dot.position);G.add(rim)}
+      const isSel=selected&&selected.kind==='box'&&selected.id===id;
+      if(marked.has(id)||isSel){G.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(G),sz=bb.getSize(new T.Vector3()),ct=bb.getCenter(new T.Vector3());
+        const ln=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(sz.x+.04,sz.y+.04,sz.z+.04)),new T.LineBasicMaterial({color:isSel?0x2f7de1:0xff5a00,transparent:true,depthTest:false}));
+        ln.position.copy(ct);ln.renderOrder=4;this.g.add(ln);if(marked.has(id))this.hl.push(ln)}});
   },
-  buildRoom(w){const T=THREE;this.room.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()});this.room.clear();
-    const fl=this.mesh(new T.PlaneGeometry(w+3,4.5),this.mat(0xc9ccc8,{roughness:.95}),0,0,1.9);fl.rotation.x=-Math.PI/2;fl.castShadow=false;this.room.add(fl);
-    const wall=this.mat(0xf1efe9,{roughness:1}),wb=this.mesh(new T.PlaneGeometry(w+3,3),wall,0,1.5,0);wb.castShadow=false;this.room.add(wb);
-    [-1,1].forEach(s=>{const sw=this.mesh(new T.PlaneGeometry(4.5,3),wall,s*(w/2+1.5),1.5,1.9);sw.rotation.y=-s*Math.PI/2;sw.castShadow=false;this.room.add(sw)});
-    const base=this.mesh(new T.BoxGeometry(w+3,.1,.02),this.mat(0x7d858c),0,.05,.01);this.room.add(base)},
-  fit(){if(!this.ready)return;const b=this.bounds||{w:3,h:2.2},asp=this.c.aspect||1.5,f=Math.tan(this.c.fov*Math.PI/360);
-    const dist=Math.max(b.h*.75/f,(b.w*.6)/(f*asp))+.8;this.ctl.target.set(0,b.h*.42,.4);this.c.position.set(0,b.h*.62,dist);this.ctl.update()},
+  buildRoom(hl,hr,depth){const half=(hl+hr)/2,cx=(hr-hl)/2;const T=THREE;this.room.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()});this.room.clear();
+    const fl=this.mesh(new T.PlaneGeometry(half*2,depth),this.mat(0xc9ccc8,{roughness:.95}),cx,0,depth/2-.1);fl.rotation.x=-Math.PI/2;fl.castShadow=false;this.room.add(fl);
+    const wall=this.mat(0xf1efe9,{roughness:1}),wb=this.mesh(new T.PlaneGeometry(half*2,3),wall,cx,1.5,0);wb.castShadow=false;this.room.add(wb);
+    [-1,1].forEach(s=>{const X=s<0?-hl:hr,sw=this.mesh(new T.PlaneGeometry(depth,3),wall,X,1.5,depth/2-.1);sw.rotation.y=-s*Math.PI/2;sw.castShadow=false;this.room.add(sw);
+      const bs=this.mesh(new T.BoxGeometry(.02,.1,depth),this.mat(0x7d858c),X-s*.01,.05,depth/2-.1);this.room.add(bs)});
+    this.room.add(this.mesh(new T.BoxGeometry(half*2,.1,.02),this.mat(0x7d858c),cx,.05,.01))},
+  fit(){if(!this.ready)return;const T=THREE,bb=new T.Box3().setFromObject(this.g);if(bb.isEmpty())bb.set(new T.Vector3(-1.5,0,0),new T.Vector3(1.5,2.2,1));
+    const sz=bb.getSize(new T.Vector3()),ct=bb.getCenter(new T.Vector3()),asp=this.c.aspect||1.5,v=this.c.fov*Math.PI/360,hf=Math.atan(Math.tan(v)*asp);
+    const r=Math.hypot(sz.x,sz.y*.8,sz.z)/2,dist=r/Math.sin(Math.min(v,hf))*.92,dir=new T.Vector3(0,.42,1).normalize();
+    this.ctl.target.set(ct.x,Math.min(ct.y,1),ct.z);this.c.position.copy(this.ctl.target).addScaledVector(dir,dist);this.ctl.update()},
   focusSet(set){if(!this.ready||!set.size)return;const T=THREE,bb=new T.Box3();
-    this.g.children.forEach(o=>{if(o.userData.box&&set.has(o.userData.box)&&o.type==='Group')bb.expandByObject(o)});if(bb.isEmpty())return;
-    const ct=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,.5);
-    this.ctl.target.copy(ct);this.c.position.set(ct.x,ct.y+r*.5+.3,ct.z+r*1.6+1.2);this.ctl.update()},
+    this.g.traverse(o=>{if(o.userData.isBox&&set.has(o.userData.box))bb.expandByObject(o)});if(bb.isEmpty())return;
+    const ct=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,sz.z,.5),dir=new T.Vector3(ct.x,0,ct.z).normalize();
+    const side=Math.abs(ct.x)>(this.bw||2)/2&&ct.z>.8;// boxes on a side wall: look at them from the room's centre
+    this.ctl.target.copy(ct);
+    if(side)this.c.position.set(ct.x-Math.sign(ct.x)*(r*1.6+1.4),ct.y+r*.5+.3,ct.z+.6);else this.c.position.set(ct.x,ct.y+r*.5+.3,ct.z+r*1.6+1.2);
+    this.ctl.update()},
   click(e){const T=THREE,b=this.r.domElement.getBoundingClientRect();
     this.ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.c);
-    const h=this.ray.intersectObjects(this.pick,true).find(x=>x.object.userData.box||x.object.userData.cab);if(!h)return;
+    const h=this.ray.intersectObjects(this.g.children,true).find(x=>x.object.userData.box||x.object.userData.cab);if(!h)return;
     if(h.object.userData.box)selectBox(h.object.userData.box);else{selected={kind:'cab',id:h.object.userData.cab};renderPanel();this.rebuild();if(innerWidth<900)$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}}
 };
-function blkMat(){return map.mat(0x1c1e21,{roughness:.5})}
 map.hl=[];
 $('#fitBtn').onclick=()=>map.fit();
 
