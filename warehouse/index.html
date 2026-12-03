@@ -56,6 +56,18 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mini{display:grid;gap:6px;margin-top:8px}.mini div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .list{display:grid;gap:0;border-top:2px solid var(--line)}
+.zt{border-collapse:collapse;width:100%;font-size:16px}
+.zt th{font-size:14px;color:var(--mute);font-weight:600;text-align:center;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+.zt th:first-child,.zt th:nth-child(2),.zt th:nth-child(3){text-align:start}
+.zt td{padding:10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.zt td.nm{text-align:start;font-weight:800;font-size:18px}.zt td.wh{text-align:start;white-space:normal;min-width:150px;font-size:15px}.zt td.lc{text-align:start;font-size:14px;color:var(--mute)}
+.zt td.n{font-weight:800;font-size:19px}.zt td.z{color:var(--line)}
+.zt tbody tr{cursor:pointer}.zt tbody tr:hover{background:var(--card)}.zt tr.sel{background:#2f7de11f}
+.zt tfoot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
+.scroll{overflow-x:auto}.zt .ph{display:none;font-size:13px;font-weight:500;color:var(--mute);white-space:normal;line-height:1.35;margin-top:2px}
+@media(max-width:700px){.zt th:nth-child(2),.zt th:nth-child(3),.zt td.wh,.zt td.lc,.zt tfoot td:nth-child(2),.zt tfoot td:nth-child(3){display:none}.zt .ph{display:block}.zt td{padding:10px 6px}.zt th{padding:8px 4px;font-size:13px}.zt td.nm{white-space:normal;font-size:17px}}
+.grp{display:flex;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;align-items:center;background:var(--card);padding:12px 14px;border-radius:12px;margin-top:18px;cursor:pointer}
+.grp b{font-size:21px}.grp .loc{font-size:14px;color:var(--mute);margin-inline-start:8px}.grp .cnt{display:flex;gap:10px;flex-wrap:wrap;font-weight:600;font-size:15px}
 .it{display:grid;grid-template-columns:1.1fr 1fr 130px 1.4fr 1.4fr 48px;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
 .it.head{font-size:14px;color:var(--mute);font-weight:600;padding-block:8px}
 .it .ser{font-weight:700;font-size:18px;direction:ltr;text-align:right;overflow-wrap:anywhere}
@@ -104,6 +116,11 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
     <div class="fig" id="fig"><div class="load" id="figLoad">טוען את מפת המחסן…</div><button class="btn sm fit" id="fitBtn">מבט מלא</button></div>
     <div class="panel" id="panel"></div>
   </div>
+</section>
+
+<section>
+  <h2>לפי צק״ג</h2>
+  <div class="scroll"><table class="zt" id="zt"></table></div>
 </section>
 
 <section>
@@ -212,27 +229,28 @@ function boxLoc(bid){const b=S.boxes.get(bid);if(!b)return'ללא ארגז';cons
 function worstOf(bid){let w=null;for(const i of S.items.values())if(i.box===bid){const s=stOf(i.status);if(!w||s.r>w.r)w=s}return w}
 
 /* ---------- filter / search ---------- */
-const F={type:'',status:''};
+const F={type:'',status:'',box:''};
 function matches(i){
   if(F.type&&i.type!==F.type)return false;
   if(F.status&&i.status!==F.status)return false;
+  if(F.box&&(F.box==='_none'?(i.box&&S.boxes.has(i.box)):i.box!==F.box))return false;
   const q=$('#q').value.trim().toLowerCase();
   if(q){const b=S.boxes.get(i.box);const hay=[i.serial,typeName(i.type),b&&b.name,i.note].join(' ').toLowerCase();if(!hay.includes(q))return false}
   return true;
 }
-const filtering=()=>!!(F.type||F.status||$('#q').value.trim());
+const filtering=()=>!!(F.type||F.status||F.box||$('#q').value.trim());
 function markedBoxes(){
   if(!filtering())return new Set();
   const set=new Set();for(const i of S.items.values())if(i.box&&matches(i))set.add(i.box);
   const q=$('#q').value.trim().toLowerCase();
-  if(q&&!F.type&&!F.status)for(const[id,b]of S.boxes)if((b.name||'').toLowerCase().includes(q))set.add(id);
+  if(q&&!F.type&&!F.status&&!F.box)for(const[id,b]of S.boxes)if((b.name||'').toLowerCase().includes(q))set.add(id);
   return set;
 }
 
 /* ---------- render ---------- */
 let selected=null; // {kind:'box'|'cab', id}
 function render(){
-  renderSum();renderFilter();
+  renderSum();renderFilter();renderZ();
   if(!typing('#list'))renderList();else listDirty=true;
   if(!typing('#panel'))renderPanel();else panelDirty=true;
   if(!typing('.types'))renderTypes();
@@ -263,30 +281,53 @@ $('#sum').onclick=e=>{const b=e.target.closest('[data-ft]');if(!b)return;
   const t=b.dataset.ft,s=b.dataset.fs;if(F.type===t&&F.status===s){F.type='';F.status=''}else{F.type=t;F.status=s}render();
   const m=markedBoxes();if(m.size)map.focusSet(m)};
 function renderFilter(){
-  const parts=[];if(F.type)parts.push(typeName(F.type));if(F.status)parts.push(stOf(F.status).t);const q=$('#q').value.trim();if(q)parts.push(`חיפוש ״${q}״`);
+  const parts=[];if(F.box)parts.push(F.box==='_none'?'ללא ארגז':(S.boxes.get(F.box)||{}).name||'');if(F.type)parts.push(typeName(F.type));if(F.status)parts.push(stOf(F.status).t);const q=$('#q').value.trim();if(q)parts.push(`חיפוש ״${q}״`);
   $('#filter').hidden=!parts.length;
   const n=[...S.items.values()].filter(matches).length,mb=markedBoxes().size;
   $('#filterTxt').textContent=`מציג: ${parts.join(' · ')} — ${n} פריטים${mb?`, ${mb} ארגזים מסומנים במפה`:''}`;
 }
-$('#clearF').onclick=()=>{F.type='';F.status='';$('#q').value='';render();map.fit()};
+$('#clearF').onclick=()=>{F.type='';F.status='';F.box='';$('#q').value='';render();map.fit()};
 $('#q').addEventListener('input',()=>{render();const m=markedBoxes();if(m.size&&m.size<=3)map.focusSet(m)});
 
 function boxOptions(sel){
   const opts=[...S.boxes.entries()].sort((a,b)=>boxLoc(a[0]).localeCompare(boxLoc(b[0]),'he'));
   return `<option value="">ללא ארגז</option>`+opts.map(([id,b])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(b.name)}</option>`).join('');
 }
+function groupOrder(){
+  const ids=[...S.boxes.keys()].sort((a,b)=>(S.boxes.get(a).name||'').localeCompare(S.boxes.get(b).name||'','he',{numeric:true}));return[...ids,'_none']}
+function pickBox(g){F.box=F.box===g?'':g;render();if(F.box&&F.box!=='_none'){map.focusSet(new Set([F.box]))}else if(!F.box)map.fit();$('#list').scrollIntoView({behavior:'smooth',block:'start'})}
+function renderZ(){
+  const gk=i=>i.box&&S.boxes.has(i.box)?i.box:'_none',by=new Map();
+  for(const i of S.items.values()){const g=gk(i);if(!by.has(g))by.set(g,[]);by.get(g).push(i)}
+  if(!by.size){$('#zt').innerHTML='<tbody><tr><td class="lc" style="text-align:center;padding:20px">אחרי שתוסיף ציוד לארגזים, תופיע כאן טבלה: שורה לכל צק״ג, כמה יש בו ובאיזה מצב.</td></tr></tbody>';return}
+  const used=Object.keys(ST).filter(k=>[...S.items.values()].some(i=>i.status===k));
+  const rows=groupOrder().filter(g=>by.has(g)),tot={};
+  const body=rows.map(g=>{const L=by.get(g),c={},t={};L.forEach(i=>{c[i.status]=(c[i.status]||0)+1;t[i.type]=(t[i.type]||0)+1;tot[i.status]=(tot[i.status]||0)+1});
+    const what=Object.entries(t).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(typeName(k))} ×${n}`).join(' · ');
+    return `<tr data-z="${esc(g)}"${F.box===g?' class="sel"':''}><td class="nm">${esc(g==='_none'?'ללא ארגז':S.boxes.get(g).name)}<div class="ph">${what}${g==='_none'?'':'<br>'+esc(boxLoc(g).split(' · ').slice(0,2).join(' · '))}</div></td><td class="wh">${what}</td>
+      <td class="lc">${g==='_none'?'—':esc(boxLoc(g).split(' · ').slice(0,2).join(' · '))}</td><td class="n">${L.length}</td>
+      ${used.map(k=>c[k]?`<td class="n" style="color:${ST[k].dk?'var(--ink)':ST[k].c}">${ST[k].dk?`<span class="dot" style="background:${ST[k].c}"></span>`:''}${c[k]}</td>`:'<td class="z">–</td>').join('')}</tr>`}).join('');
+  $('#zt').innerHTML=`<thead><tr><th>צק״ג / ארגז</th><th>מה בפנים</th><th>מיקום</th><th>סה״כ</th>${used.map(k=>`<th><span class="dot" style="background:${ST[k].c}"></span>${ST[k].t}</th>`).join('')}</tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><td class="nm">סה״כ</td><td></td><td></td><td class="n">${S.items.size}</td>${used.map(k=>`<td class="n">${tot[k]||0}</td>`).join('')}</tr></tfoot>`;
+}
+$('#zt').addEventListener('click',e=>{const r=e.target.closest('[data-z]');if(r)pickBox(r.dataset.z)});
 function renderList(){
+  const ord=new Map(groupOrder().map((g,k)=>[g,k])),gk=i=>i.box&&S.boxes.has(i.box)?i.box:'_none';
   const L=[...S.items.entries()].filter(([,i])=>matches(i))
-    .sort((a,b)=>typeName(a[1].type).localeCompare(typeName(b[1].type),'he')||String(a[1].serial).localeCompare(String(b[1].serial),'he',{numeric:true}));
+    .sort((a,b)=>(ord.get(gk(a[1]))-ord.get(gk(b[1])))||typeName(a[1].type).localeCompare(typeName(b[1].type),'he')||String(a[1].serial).localeCompare(String(b[1].serial),'he',{numeric:true}));
   if(!S.items.size){$('#list').innerHTML='<div class="empty">אין עדיין פריטים. הדבק מספרי צ׳ למעלה, בחר סוג ולחץ ״הוסף״.</div>';return}
   if(!L.length){$('#list').innerHTML='<div class="empty">לא נמצאו פריטים.</div>';return}
-  $('#list').innerHTML=`<div class="it head"><div>סוג</div><div>מספר צ׳</div><div>מצב</div><div>ארגז</div><div>הערה</div><div></div></div>`+
-  L.map(([id,i])=>{const s=stOf(i.status),t=S.types.get(i.type);
-    return `<div class="it" data-id="${esc(id)}">
+  let cur=null;
+  $('#list').innerHTML=L.map(([id,i])=>{const s=stOf(i.status),t=S.types.get(i.type),g=gk(i);let h='';
+    if(g!==cur){cur=g;const G=L.filter(([,x])=>gk(x)===g).map(([,x])=>x),c={};G.forEach(x=>c[x.status]=(c[x.status]||0)+1);
+      h=`<div class="grp" data-grp="${esc(g)}"><div><b>${esc(g==='_none'?'ללא ארגז':S.boxes.get(g).name)}</b><span class="loc">${g==='_none'?'':esc(boxLoc(g).split(' · ').slice(0,2).join(' · '))}</span></div>
+      <div class="cnt"><span>${G.length} פריטים</span>${Object.keys(ST).filter(k=>c[k]).map(k=>`<span><span class="dot" style="background:${ST[k].c}"></span>${c[k]} ${ST[k].t}</span>`).join('')}</div></div>
+      <div class="it head"><div>סוג</div><div>מספר צ׳</div><div>מצב</div><div>העבר לארגז</div><div>הערה</div><div></div></div>`}
+    return h+`<div class="it" data-id="${esc(id)}">
     <div class="c-typ" title="${esc(t&&t.desc)}">${esc(typeName(i.type))}</div>
     <div class="c-ser"><div class="ser">${esc(i.serial)}</div></div>
     <div class="c-st"><button class="pill${s.dk?' dk':''}" style="background:${s.c}" data-st="${esc(id)}">${s.t}${i.changed?`<small>מ־${heD(i.changed)}</small>`:''}</button></div>
-    <div class="c-box"><select data-box="${esc(id)}" aria-label="ארגז">${boxOptions(i.box)}</select><div class="loc">${esc(boxLoc(i.box))}</div></div>
+    <div class="c-box"><select data-box="${esc(id)}" aria-label="ארגז">${boxOptions(i.box)}</select></div>
     <div class="c-note"><input data-note="${esc(id)}" value="${esc(i.note)}" placeholder="הערה" aria-label="הערה"><button class="btn sm del del2" data-del="${esc(id)}" aria-label="מחק">מחק</button></div>
     <div class="c-del"><button class="btn sm del" data-del="${esc(id)}" aria-label="מחק פריט">✕</button></div></div>`}).join('');
 }
@@ -294,6 +335,7 @@ $('#list').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.box!=null){const i=S.items.get(t.dataset.box);if(i)put('items',t.dataset.box,{...i,box:t.value})}
   if(t.dataset.note!=null){const i=S.items.get(t.dataset.note);if(i)put('items',t.dataset.note,{...i,note:t.value.trim().slice(0,200)})}});
 $('#list').addEventListener('click',e=>{
+  const gr=e.target.closest('[data-grp]');if(gr){pickBox(gr.dataset.grp);return}
   const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del,i=S.items.get(id);if(!i)return;del('items',id);undoToast(`נמחק ${typeName(i.type)} ${i.serial}`,()=>put('items',id,i));return}
   const p=e.target.closest('[data-st]');if(p)openPop(p,p.dataset.st);
   const c=e.target.closest('.c-ser,.c-typ');if(c){const id=c.closest('.it').dataset.id,i=S.items.get(id);if(i&&i.box){selected={kind:'box',id:i.box};renderPanel();map.rebuild();map.focusSet(new Set([i.box]))}}});
