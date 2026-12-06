@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121416);--ink:light-dark(#16191c,#eef0f2);--mute:light-dark(#5b636b,#9aa2aa);
 --line:light-dark(#dfe3e7,#2a2f34);--card:light-dark(#f4f6f7,#1a1d20);--sel:light-dark(#16191c,#eef0f2);
---ok:#1f9d55;--bad:#d93025;--fix:#f2c200;--miss:#7d858c;--empty:#f08c00;--dmg:#b3261e}
+--grid:light-dark(#c3cad1,#3b4248);--hd:light-dark(#e8ecf0,#23282c);--zb:light-dark(#f6f8f9,#171a1d);--ok:#1f9d55;--bad:#d93025;--fix:#f2c200;--miss:#7d858c;--empty:#f08c00;--dmg:#b3261e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
@@ -56,14 +56,15 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mini{display:grid;gap:6px;margin-top:8px}.mini div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .list{display:grid;gap:0;border-top:2px solid var(--line)}
-.zt{border-collapse:collapse;width:100%;font-size:16px}
-.zt th{font-size:14px;color:var(--mute);font-weight:600;text-align:center;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+.zt{border-collapse:collapse;width:100%;font-size:16px;border:1px solid var(--grid);background:var(--bg)}
+.zt th,.zt td{border:1px solid var(--grid);padding:7px 10px;text-align:center;white-space:nowrap}
+.zt thead th{background:var(--hd);color:var(--ink);font-weight:700;font-size:14px}
 .zt th:first-child,.zt th:nth-child(2),.zt th:nth-child(3){text-align:start}
-.zt td{padding:10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
-.zt td.nm{text-align:start;font-weight:800;font-size:18px}.zt td.wh{text-align:start;white-space:normal;min-width:150px;font-size:15px}.zt td.lc{text-align:start;font-size:14px;color:var(--mute)}
-.zt td.n{font-weight:800;font-size:19px}.zt td.z{color:var(--line)}
-.zt tbody tr{cursor:pointer}.zt tbody tr:hover{background:var(--card)}.zt tr.sel{background:#2f7de11f}
-.zt tfoot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
+.zt th.st{border-top:4px solid var(--c)}
+.zt td.nm{text-align:start;font-weight:800;font-size:17px}.zt td.wh{text-align:start;white-space:normal;min-width:150px;font-size:15px}.zt td.lc{text-align:start;font-size:14px;color:var(--mute)}
+.zt td.n{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}.zt td.z{color:var(--mute);opacity:.5}
+.zt tbody tr:nth-child(even){background:var(--zb)}.zt tbody tr{cursor:pointer}.zt tbody tr:hover{background:#2f7de114}.zt tr.sel,.zt tr.sel:nth-child(even){background:#2f7de12a}
+.zt tfoot td{font-weight:800;background:var(--hd);border-top:2px solid var(--ink)}
 .scroll{overflow-x:auto}.zt .ph{display:none;font-size:13px;font-weight:500;color:var(--mute);white-space:normal;line-height:1.35;margin-top:2px}
 @media(max-width:700px){.zt th:nth-child(2),.zt th:nth-child(3),.zt td.wh,.zt td.lc,.zt tfoot td:nth-child(2),.zt tfoot td:nth-child(3){display:none}.zt .ph{display:block}.zt td{padding:10px 6px}.zt th{padding:8px 4px;font-size:13px}.zt td.nm{white-space:normal;font-size:17px}}
 .grp{display:flex;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;align-items:center;background:var(--card);padding:12px 14px;border-radius:12px;margin-top:18px;cursor:pointer}
@@ -306,8 +307,8 @@ function renderZ(){
     const what=Object.entries(t).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(typeName(k))} ×${n}`).join(' · ');
     return `<tr data-z="${esc(g)}"${F.box===g?' class="sel"':''}><td class="nm">${esc(g==='_none'?'ללא ארגז':S.boxes.get(g).name)}<div class="ph">${what}${g==='_none'?'':'<br>'+esc(boxLoc(g).split(' · ').slice(0,2).join(' · '))}</div></td><td class="wh">${what}</td>
       <td class="lc">${g==='_none'?'—':esc(boxLoc(g).split(' · ').slice(0,2).join(' · '))}</td><td class="n">${L.length}</td>
-      ${used.map(k=>c[k]?`<td class="n" style="color:${ST[k].dk?'var(--ink)':ST[k].c}">${ST[k].dk?`<span class="dot" style="background:${ST[k].c}"></span>`:''}${c[k]}</td>`:'<td class="z">–</td>').join('')}</tr>`}).join('');
-  $('#zt').innerHTML=`<thead><tr><th>צק״ג / ארגז</th><th>מה בפנים</th><th>מיקום</th><th>סה״כ</th>${used.map(k=>`<th><span class="dot" style="background:${ST[k].c}"></span>${ST[k].t}</th>`).join('')}</tr></thead>
+      ${used.map(k=>c[k]?`<td class="n" style="color:${ST[k].dk?'var(--ink)':ST[k].c}">${c[k]}</td>`:'<td class="z">0</td>').join('')}</tr>`}).join('');
+  $('#zt').innerHTML=`<thead><tr><th>צק״ג / ארגז</th><th>מה בפנים</th><th>מיקום</th><th>סה״כ</th>${used.map(k=>`<th class="st" style="--c:${ST[k].c}">${ST[k].t}</th>`).join('')}</tr></thead>
     <tbody>${body}</tbody><tfoot><tr><td class="nm">סה״כ</td><td></td><td></td><td class="n">${S.items.size}</td>${used.map(k=>`<td class="n">${tot[k]||0}</td>`).join('')}</tr></tfoot>`;
 }
 $('#zt').addEventListener('click',e=>{const r=e.target.closest('[data-z]');if(r)pickBox(r.dataset.z)});
@@ -392,7 +393,8 @@ $('#tAdd').onclick=()=>{const n=$('#tName').value.trim();if(!n){$('#tName').focu
 /* ---------- side panel: box / cabinet ---------- */
 const COLORS=['#2f5fa7','#3f7d3a','#8a5a2b','#c0392b','#e6a700','#5b5f66','#16191c','#e8e1d0'];
 const SIZES=[['s','קטן'],['m','בינוני'],['l','גדול']];
-const STYLES=[['closed','סגור עם מדבקה'],['open','פתוח'],['worn','ברזל שחוק + תיק קשר'],['drum','תוף כבל'],['battery','מגש סוללות']];
+const STYLES=[['closed','סגור עם מדבקה'],['open','פתוח'],['worn','ברזל שחוק + תיק קשר'],['drum','תוף כבל'],['battery','מגש סוללות'],['pc','מחשב']];
+const PCS=[['tower','מחשב שולחני (מארז)'],['laptop','מחשבים ניידים']];
 const CONTENTS=[['cables','כבלים'],['net','כבלי רשת'],['dvi','כבלי DVI'],['vga','כבלי VGA'],['hdmi','כבלי HDMI'],['split','כבלים מפצלים'],['power','כבלי חשמל'],
   ['screen','מסך'],['keyboards','מקלדות'],['mice','עכברים'],['finger','קוראי אצבע'],['parts','חלקי מחשב'],['phone','טלפון'],['empty','ריק']];
 const CABLE_COLORS=[['#1c1e21','שחור'],['#f2f2ee','לבן'],['#d93025','אדום'],['#7b3fb5','סגול'],['#1f9d55','ירוק'],['#2b59c3','כחול'],['#f2c200','צהוב'],['#8a9096','אפור']];
@@ -422,6 +424,7 @@ function renderPanel(){
     <label style="margin-top:10px">סוג ארגז<select data-bf="style">${opts(STYLES,st)}</select></label>
     ${st==='open'?`<label style="margin-top:10px">מה רואים בפנים<select data-bf="content">${opts(CONTENTS,ct)}</select></label>`:''}
     ${st==='open'&&(ct==='net'||ct==='cables')?`<label style="margin-top:10px">צבע הכבל</label><div class="sw">${CABLE_COLORS.map(([c,t])=>`<button data-cc="${c}" title="${t}" style="background:${c};${c===(b.cableColor||'#1c1e21')?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="${t}"></button>`).join('')}</div>`:''}
+    ${st==='pc'?`<label style="margin-top:10px">איזה מחשב<select data-bf="content">${opts(PCS,ct==='laptop'?'laptop':'tower')}</select></label>`:''}
     ${st==='battery'?`<label style="margin-top:10px">סוג סוללות<select data-bf="content">${opts(BATS,ct==='small'?'small':'big')}</select></label>
       <label style="margin-top:10px">מצב טעינה</label>${segH('data-charged',[['1','טעונות'],['0','לא טעונות']],b.charged?'1':'0')}`:''}
     <label style="margin-top:10px">גודל</label>${segH('data-size',SIZES,b.size||'m')}
@@ -459,6 +462,7 @@ $('#panel').addEventListener('change',e=>{const t=e.target;
     const nb={...b,[f]:v};if(f==='cab'){nb.level=Math.min(nb.level||1,maxLevel(S.cabinets.get(v)))}
     if(f==='style'&&v==='open'&&!CONTENTS.some(c=>c[0]===nb.content))nb.content='cables';
     if(f==='style'&&v==='battery'&&!BATS.some(c=>c[0]===nb.content))nb.content='big';
+    if(f==='style'&&v==='pc'&&!PCS.some(c=>c[0]===nb.content))nb.content='tower';
     put('boxes',selected.id,nb)}
   if(t.dataset.cf&&selected){const c=S.cabinets.get(selected.id);if(!c)return;let v=t.value;const f=t.dataset.cf;
     if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=c.name;return}}if(f==='levels')v=+v;
@@ -505,7 +509,7 @@ $('#bApply').onclick=()=>{
   if(!d||typeof d!=='object'){toast('הטקסט אינו גיבוי תקין');return}
   const clean={
     cabinets:o=>({name:str(o.name,40)||'ארון',kind:['flam','locker'].includes(o.kind)?o.kind:'shelf',levels:Math.max(2,Math.min(6,+o.levels||4)),wall:['left','right'].includes(o.wall)?o.wall:'back',order:+o.order||0}),
-    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,t:+o.t||Date.now()}),
+    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS,...PCS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,t:+o.t||Date.now()}),
     types:o=>({name:str(o.name,60)||'סוג',desc:str(o.desc,160),battery:!!o.battery}),
     items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
   let n=0;COLS.forEach(c=>(Array.isArray(d[c])?d[c]:[]).forEach(o=>{if(o&&typeof o==='object'){put(c,okId(o.id)?o.id:uid(),clean[c](o));n++}}));
@@ -571,12 +575,12 @@ const map={ready:false,pick:[],hl:[],
     this.doors(G,W,D,H,y,this.texLabel('חומרים דליקים',{w:512,h:150,bg:'#f2c200',fg:'#c0161d',border:'#c0161d'}));
     G.traverse(o=>o.userData.cab=id);
     return{G,W,D,H,levelY:l=>l===1?t:l===2?mid+.01:H,levelW:l=>l===3?W-.02:W-2*t-.04,levelH:l=>l===3?.6:mid-t-.03,zc:-.02,label:H+.78}},
-  lockerCab(c,id){const T=THREE,G=new T.Group(),W=.9,D=.55,H=1.85,t=.025;
+  lockerCab(c,id){const T=THREE,G=new T.Group(),W=.7,D=.5,H=.95,t=.022;
     const m=this.mat(0x7c878d,{metalness:.45,roughness:.5}),mi=this.mat(0x6c767c,{metalness:.35,roughness:.6});
     this.body(G,W,D,H,t,m,mi);const mid=H*.5;G.add(this.mesh(new T.BoxGeometry(W-2*t,.02,D-t),mi,0,mid,0));
     const ps=this.doors(G,W,D,H,m,null);const vent=new T.BoxGeometry(W/2*.6,.012,.004),vm=this.mat(0x2c3236);
-    ps.forEach((piv,k)=>{const s=k?1:-1;for(let n=0;n<4;n++){const v=new T.Mesh(vent,vm);v.position.set(-s*(W/4),H-.14-n*.035,.026);piv.add(v)}
-      const p=this.plate(c.name,W/2*.7,.06);p.position.set(-s*(W/4),H*.7,.026);piv.add(p)});
+    ps.forEach((piv,k)=>{const s=k?1:-1;for(let n=0;n<3;n++){const v=new T.Mesh(vent,vm);v.position.set(-s*(W/4),H-.08-n*.025,.026);piv.add(v)}
+      const p=this.plate(c.name,W/2*.75,.05);p.position.set(-s*(W/4),H*.6,.026);piv.add(p)});
     G.traverse(o=>o.userData.cab=id);
     return{G,W,D,H,levelY:l=>l===1?t:mid+.01,levelW:()=>W-2*t-.04,levelH:l=>l===1?mid-t-.03:H-mid-.06,zc:-.02,label:H+.22}},
   /* boxes: origin at bottom centre */
@@ -623,6 +627,19 @@ const map={ready:false,pick:[],hl:[],
       G.add(this.mesh(new T.BoxGeometry(th,h,d),m,w/2-th/2,h/2,0));G.add(this.mesh(new T.BoxGeometry(th,h,d),m,-w/2+th/2,h/2,0));
       const s=this.sticker(b.name,lw,lh);s.position.set(0,h*.5,d/2+.002);G.add(s);
       top=this.content(G,b.content||'cables',b,w,h,d);
+    }else if(st==='pc'){
+      if(b.content==='laptop'){const n=3,th=h/n;
+        for(let k=0;k<n;k++){const lp=this.mesh(new T.BoxGeometry(w,th*.8,d),this.mat(k%2?0x2e3236:0x3c4146,{metalness:.35,roughness:.45}),(k%2?.01:-.01),th*k+th*.4,(k-1)*.008);G.add(lp);
+          G.add(this.mesh(new T.BoxGeometry(w*.98,th*.12,d*.98),this.mat(0x15171a),(k%2?.01:-.01),th*k+th*.4,(k-1)*.008))}
+        const s=this.sticker(b.name,w*.5,w*.5*.25);s.rotation.x=-Math.PI/2;s.position.set(0,h+.002,0);G.add(s);top=h;
+      }else{
+        G.add(this.mesh(new T.BoxGeometry(w,h,d),this.mat(0x1d1f22,{metalness:.3,roughness:.5}),0,h/2,0));
+        const fp=new T.Mesh(new T.PlaneGeometry(w*.92,h*.96),this.mat(0x2c3035,{roughness:.6}));fp.position.set(0,h/2,d/2+.002);G.add(fp);
+        [.86,.78].forEach(y=>{const bay=new T.Mesh(new T.PlaneGeometry(w*.75,h*.05),this.mat(0x121315));bay.position.set(0,h*y,d/2+.003);G.add(bay)});
+        const pw=new T.Mesh(new T.CircleGeometry(w*.09,18),this.mat(0x111111,{emissive:0x1d6fe0,emissiveIntensity:.9}));pw.position.set(0,h*.66,d/2+.004);G.add(pw);
+        for(let k=0;k<5;k++){const v=new T.Mesh(new T.PlaneGeometry(w*.7,h*.012),this.mat(0x15171a));v.position.set(0,h*(.14+k*.05),d/2+.003);G.add(v)}
+        const s=this.sticker(b.name,w*.85,w*.85*.3);s.position.set(0,h*.45,d/2+.004);G.add(s);top=h;
+      }
     }else if(st==='battery'){
       const tray=this.mat(col.clone().lerp(new T.Color(0x2a2d31),.6),{roughness:.8}),th=.012,th2=h*.4;
       G.add(this.mesh(new T.BoxGeometry(w,th,d),tray,0,th/2,0));
@@ -659,7 +676,9 @@ const map={ready:false,pick:[],hl:[],
       top=D2;
     }
     return{G,top}},
-  dims(b){return{s:[.3,.2,.28],m:[.42,.28,.38],l:[.56,.36,.5]}[b.size||'m']},
+  dims(b){const f={s:.85,m:1,l:1.15}[b.size||'m']||1;
+    if(b.style==='pc')return(b.content==='laptop'?[.34,.09,.24]:[.19,.38,.4]).map(v=>v*f);
+    return{s:[.3,.2,.28],m:[.42,.28,.38],l:[.56,.36,.5]}[b.size||'m']},
   /* lay out one shelf level: slots run right (+x) to left; each slot holds a full-depth box or a back + front pair */
   place(L,parent,y,zc,avail,maxD,avH,placed){
     L.sort((a,b)=>(a[1].slot||1e9)-(b[1].slot||1e9)||(a[1].t||0)-(b[1].t||0));
