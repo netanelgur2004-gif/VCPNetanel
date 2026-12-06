@@ -222,8 +222,8 @@ async function connect(){
 
 /* ---------- helpers ---------- */
 const cabsSorted=()=>[...S.cabinets.entries()].sort((a,b)=>(a[1].order||0)-(b[1].order||0));
-const maxLevel=cab=>!cab?4:cab.kind==='flam'?3:cab.kind==='locker'?2:Math.max(2,Math.min(6,+cab.levels||4));
-const levelName=(cab,l)=>cab&&cab.kind==='flam'&&l===3?'על הארון':'קומה '+l;
+const maxLevel=cab=>!cab?4:cab.kind==='charger'?1:cab.kind==='flam'?3:cab.kind==='locker'?2:Math.max(2,Math.min(6,+cab.levels||4));
+const levelName=(cab,l)=>cab&&cab.kind==='charger'?'בתוך המזוודה':cab&&cab.kind==='flam'&&l===3?'על הארון':'קומה '+l;
 const typeName=id=>(S.types.get(id)||{}).name||'סוג לא ידוע';
 function boxLoc(bid){const b=S.boxes.get(bid);if(!b)return'ללא ארגז';const c=S.cabinets.get(b.cab);
   return c?`${c.name} · ${levelName(c,b.level||1)} · ${b.name}`:`ללא ארון · ${b.name}`}
@@ -401,7 +401,7 @@ const CABLE_COLORS=[['#1c1e21','שחור'],['#f2f2ee','לבן'],['#d93025','אד
 const BATS=[['big','בלוק גדול (שקד)'],['small','קטנות (מכשיר קשר)']];
 const DEPTHS=[['full','כל העומק'],['back','מאחור'],['front','מלפנים']];
 const WALLS=[['back','קיר אחורי'],['left','קיר שמאלי'],['right','קיר ימני']];
-const KINDS=[['shelf','ארון מדפים מפלדה'],['flam','ארון צהוב לחומרים דליקים'],['locker','לוקר']];
+const KINDS=[['shelf','ארון מדפים מפלדה'],['flam','ארון צהוב לחומרים דליקים'],['locker','לוקר'],['charger','מזוודת מטען סוללות']];
 const segH=(attr,list,cur)=>`<div class="seg">${list.map(([k,t])=>`<button ${attr}="${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div>`;
 const opts=(list,cur)=>list.map(([k,t])=>`<option value="${k}"${k===cur?' selected':''}>${t}</option>`).join('');
 function renderPanel(){
@@ -508,7 +508,7 @@ $('#bApply').onclick=()=>{
   let d;try{d=JSON.parse($('#bText').value)}catch{toast('הטקסט אינו גיבוי תקין');return}
   if(!d||typeof d!=='object'){toast('הטקסט אינו גיבוי תקין');return}
   const clean={
-    cabinets:o=>({name:str(o.name,40)||'ארון',kind:['flam','locker'].includes(o.kind)?o.kind:'shelf',levels:Math.max(2,Math.min(6,+o.levels||4)),wall:['left','right'].includes(o.wall)?o.wall:'back',order:+o.order||0}),
+    cabinets:o=>({name:str(o.name,40)||'ארון',kind:['flam','locker','charger'].includes(o.kind)?o.kind:'shelf',levels:Math.max(2,Math.min(6,+o.levels||4)),wall:['left','right'].includes(o.wall)?o.wall:'back',order:+o.order||0}),
     boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS,...PCS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,qty:Math.max(1,Math.min(12,+o.qty||5)),t:+o.t||Date.now()}),
     types:o=>({name:str(o.name,60)||'סוג',desc:str(o.desc,160),battery:!!o.battery}),
     items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
@@ -583,6 +583,35 @@ const map={ready:false,pick:[],hl:[],
       const p=this.plate(c.name,W/2*.75,.05);p.position.set(-s*(W/4),H*.6,.026);piv.add(p)});
     G.traverse(o=>o.userData.cab=id);
     return{G,W,D,H,levelY:l=>l===1?t:mid+.01,levelW:()=>W-2*t-.04,levelH:l=>l===1?mid-t-.03:H-mid-.06,zc:-.02,label:H+.22}},
+  /* open hard case on the floor: a battery charger */
+  chargerCab(c,id){const T=THREE,G=new T.Group(),W=.62,D=.44,hb=.17,t=.02;
+    const shell=this.mat(0x1f2326,{roughness:.55,metalness:.15}),foam=this.mat(0x2c3034,{roughness:.95}),yel=this.mat(0xf2c200,{roughness:.4});
+    G.add(this.mesh(new T.BoxGeometry(W,t,D),shell,0,t/2,0));
+    G.add(this.mesh(new T.BoxGeometry(W,hb,t),shell,0,hb/2,D/2-t/2));G.add(this.mesh(new T.BoxGeometry(W,hb,t),shell,0,hb/2,-D/2+t/2));
+    G.add(this.mesh(new T.BoxGeometry(t,hb,D),shell,W/2-t/2,hb/2,0));G.add(this.mesh(new T.BoxGeometry(t,hb,D),shell,-W/2+t/2,hb/2,0));
+    const tray=hb*.55;G.add(this.mesh(new T.BoxGeometry(W-2*t,.012,D-2*t),foam,0,tray,0));
+    const bay=this.mat(0x131517),bat=this.mat(0x0f1011,{roughness:.5}),g=this.mat(0x111111,{emissive:0x22c55e,emissiveIntensity:1}),o=this.mat(0x111111,{emissive:0xf08c00,emissiveIntensity:1}),r=this.mat(0x111111,{emissive:0xe53935,emissiveIntensity:1});
+    const cols=4,rows=2,bw=(W-2*t-.06)/cols,bd=(D-2*t-.08)/rows,pattern=[1,1,2,0,1,3,1,2];
+    for(let rI=0;rI<rows;rI++)for(let k=0;k<cols;k++){const x=W/2-t-.03-bw/2-k*bw,z=-D/2+t+.04+bd/2+rI*bd,n=rI*cols+k,st=pattern[n];
+      G.add(this.mesh(new T.BoxGeometry(bw*.82,.01,bd*.75),bay,x,tray+.011,z));
+      if(st)G.add(this.mesh(new T.BoxGeometry(bw*.6,hb*.75,bd*.5),bat,x,tray+hb*.375+.012,z));
+      const led=new T.Mesh(new T.CircleGeometry(.009,10),st===1?g:st===2?o:st===3?r:bay);led.rotation.x=-Math.PI/2;led.position.set(x+bw*.3,tray+.018,z+bd*.33);G.add(led)}
+    [-1,1].forEach(sd=>G.add(this.mesh(new T.BoxGeometry(.05,.035,.012),yel,sd*W*.3,hb-.03,D/2+.006)));
+    const hd=this.mesh(new T.TorusGeometry(.06,.008,6,16,Math.PI),shell,0,hb*.55,D/2+.012);G.add(hd);
+    // lid, hinged at the back and opened upright
+    const piv=new T.Group();piv.position.set(0,hb,-D/2);piv.rotation.x=-1.72;G.add(piv);const lh=.07;
+    piv.add(this.mesh(new T.BoxGeometry(W,t,D),shell,0,lh-t/2,D/2));
+    [[0,D-t/2,W,t],[0,t/2,W,t]].forEach(([x,z,a,b])=>piv.add(this.mesh(new T.BoxGeometry(a,lh,b),shell,x,lh/2,z)));
+    [W/2-t/2,-W/2+t/2].forEach(x=>piv.add(this.mesh(new T.BoxGeometry(t,lh,D),shell,x,lh/2,D/2)));
+    const inner=(m,w,h,x,z,y=.002)=>{const pl=new T.Mesh(new T.PlaneGeometry(w,h),m);pl.rotation.x=Math.PI/2;pl.position.set(x,y,z);piv.add(pl);return pl};
+    inner(this.mat(0x2c3034,{roughness:.95,side:T.DoubleSide}),W-2*t,D-2*t,0,D/2,.008);
+    inner(new T.MeshBasicMaterial({map:this.texLabel('מטען סוללות',{w:512,h:140,bg:'#f2c200',fg:'#16191c'})}),W*.8,W*.8*140/512,0,D*.68);
+    inner(this.mat(0x0d2a17,{emissive:0x1f9d55,emissiveIntensity:.55}),W*.32,D*.16,W*.18,D*.36);
+    inner(new T.MeshBasicMaterial({map:this.texLabel('טעון ● טוען ● תקלה',{w:512,h:90,bg:'#2c3034',fg:'#e8eaec',font:600})}),W*.42,W*.42*90/512,-W*.2,D*.36);
+    [[g,-.06],[o,0],[r,.06]].forEach(([m,dx])=>{const l=new T.Mesh(new T.CircleGeometry(.012,12),m);l.rotation.x=Math.PI/2;l.position.set(-W*.2+dx,.003,D*.2);piv.add(l)});
+    const cable=this.mesh(new T.TorusGeometry(.09,.008,6,22,Math.PI*1.4),this.mat(0x111214),W/2+.08,.01,0);cable.rotation.x=Math.PI/2;G.add(cable);
+    G.traverse(o=>o.userData.cab=id);
+    return{G,W,D,H:hb,levelY:()=>tray+.012,levelW:()=>W-.08,levelH:()=>.12,zc:0,label:.95}},
   /* boxes: origin at bottom centre */
   sticker(text,w,h,bg='#fbfbf7',fg='#16191c'){return this.plate(text,w,h,{bg,fg})},
   coils(G,w,h,d,color,tube,plug){const T=THREE,R=Math.min(w,d)*.3,cm=this.mat(color,{roughness:.45});
@@ -702,7 +731,7 @@ const map={ready:false,pick:[],hl:[],
         const{G,top}=this.buildBox(b,[bd[0]*sc,bd[1]*sc,d],avH);G.position.set(cx,y,z);G.userData.isBox=true;G.traverse(o=>o.userData.box=id);parent.add(G);placed.push([id,G,top])})})},
   rebuild(){if(!this.ready)return;const T=THREE;this.clear();
     const marked=markedBoxes(),built=[],gap=.45;
-    cabsSorted().forEach(([id,c])=>{const k=c.kind==='flam'?this.flamCab(c,id):c.kind==='locker'?this.lockerCab(c,id):this.shelfCab(c,id);built.push({id,c,wall:['left','right'].includes(c.wall)?c.wall:'back',...k})});
+    cabsSorted().forEach(([id,c])=>{const k=c.kind==='flam'?this.flamCab(c,id):c.kind==='locker'?this.lockerCab(c,id):c.kind==='charger'?this.chargerCab(c,id):this.shelfCab(c,id);built.push({id,c,wall:['left','right'].includes(c.wall)?c.wall:'back',...k})});
     const back=built.filter(B=>B.wall==='back'),total=Math.max(2,back.reduce((s,x)=>s+x.W,0)+gap*Math.max(0,back.length-1));
     const sideD=wl=>Math.max(0,...built.filter(B=>B.wall===wl).map(B=>B.D)),hw={left:total/2+(sideD('left')?sideD('left')+.35:1.5),right:total/2+(sideD('right')?sideD('right')+.35:1.5)};
     this.bw=total;let x=total/2;back.forEach(B=>{B.G.position.set(x-B.W/2,0,B.D/2+.05);x-=B.W+gap});
