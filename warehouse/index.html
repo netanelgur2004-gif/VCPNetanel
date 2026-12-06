@@ -394,7 +394,7 @@ $('#tAdd').onclick=()=>{const n=$('#tName').value.trim();if(!n){$('#tName').focu
 const COLORS=['#2f5fa7','#3f7d3a','#8a5a2b','#c0392b','#e6a700','#5b5f66','#16191c','#e8e1d0'];
 const SIZES=[['s','קטן'],['m','בינוני'],['l','גדול']];
 const STYLES=[['closed','סגור עם מדבקה'],['open','פתוח'],['worn','ברזל שחוק + תיק קשר'],['drum','תוף כבל'],['battery','מגש סוללות'],['pc','מחשב']];
-const PCS=[['tower','מחשב שולחני (מארז)'],['laptop','מחשבים ניידים']];
+const PCS=[['mini','מחשבים קטנים'],['tower','מחשב שולחני (מארז)'],['laptop','מחשבים ניידים']];
 const CONTENTS=[['cables','כבלים'],['net','כבלי רשת'],['dvi','כבלי DVI'],['vga','כבלי VGA'],['hdmi','כבלי HDMI'],['split','כבלים מפצלים'],['power','כבלי חשמל'],
   ['screen','מסך'],['keyboards','מקלדות'],['mice','עכברים'],['finger','קוראי אצבע'],['parts','חלקי מחשב'],['phone','טלפון'],['empty','ריק']];
 const CABLE_COLORS=[['#1c1e21','שחור'],['#f2f2ee','לבן'],['#d93025','אדום'],['#7b3fb5','סגול'],['#1f9d55','ירוק'],['#2b59c3','כחול'],['#f2c200','צהוב'],['#8a9096','אפור']];
@@ -424,7 +424,7 @@ function renderPanel(){
     <label style="margin-top:10px">סוג ארגז<select data-bf="style">${opts(STYLES,st)}</select></label>
     ${st==='open'?`<label style="margin-top:10px">מה רואים בפנים<select data-bf="content">${opts(CONTENTS,ct)}</select></label>`:''}
     ${st==='open'&&(ct==='net'||ct==='cables')?`<label style="margin-top:10px">צבע הכבל</label><div class="sw">${CABLE_COLORS.map(([c,t])=>`<button data-cc="${c}" title="${t}" style="background:${c};${c===(b.cableColor||'#1c1e21')?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="${t}"></button>`).join('')}</div>`:''}
-    ${st==='pc'?`<label style="margin-top:10px">איזה מחשב<select data-bf="content">${opts(PCS,ct==='laptop'?'laptop':'tower')}</select></label>`:''}
+    ${st==='pc'?`<label style="margin-top:10px">איזה מחשב<select data-bf="content">${opts(PCS,PCS.some(x=>x[0]===ct)?ct:'tower')}</select></label>${ct==='mini'?`<label style="margin-top:10px">כמה מחשבים<select data-bf="qty">${Array.from({length:12},(_,k)=>k+1).map(n=>`<option value="${n}"${n===(b.qty||5)?' selected':''}>${n}</option>`).join('')}</select></label>`:''}`:''}
     ${st==='battery'?`<label style="margin-top:10px">סוג סוללות<select data-bf="content">${opts(BATS,ct==='small'?'small':'big')}</select></label>
       <label style="margin-top:10px">מצב טעינה</label>${segH('data-charged',[['1','טעונות'],['0','לא טעונות']],b.charged?'1':'0')}`:''}
     <label style="margin-top:10px">גודל</label>${segH('data-size',SIZES,b.size||'m')}
@@ -458,7 +458,7 @@ function clampBoxes(cid,cab){for(const[bid,b]of S.boxes)if(b.cab===cid&&(b.level
 const editBox=patch=>{if(!selected)return;const b=S.boxes.get(selected.id);if(b)put('boxes',selected.id,{...b,...patch})};
 $('#panel').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.bf&&selected){const b=S.boxes.get(selected.id);if(!b)return;let v=t.value;const f=t.dataset.bf;
-    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=b.name;return}}if(f==='level'||f==='slot')v=+v;
+    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=b.name;return}}if(f==='level'||f==='slot'||f==='qty')v=+v;
     const nb={...b,[f]:v};if(f==='cab'){nb.level=Math.min(nb.level||1,maxLevel(S.cabinets.get(v)))}
     if(f==='style'&&v==='open'&&!CONTENTS.some(c=>c[0]===nb.content))nb.content='cables';
     if(f==='style'&&v==='battery'&&!BATS.some(c=>c[0]===nb.content))nb.content='big';
@@ -509,7 +509,7 @@ $('#bApply').onclick=()=>{
   if(!d||typeof d!=='object'){toast('הטקסט אינו גיבוי תקין');return}
   const clean={
     cabinets:o=>({name:str(o.name,40)||'ארון',kind:['flam','locker'].includes(o.kind)?o.kind:'shelf',levels:Math.max(2,Math.min(6,+o.levels||4)),wall:['left','right'].includes(o.wall)?o.wall:'back',order:+o.order||0}),
-    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS,...PCS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,t:+o.t||Date.now()}),
+    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS,...PCS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,qty:Math.max(1,Math.min(12,+o.qty||5)),t:+o.t||Date.now()}),
     types:o=>({name:str(o.name,60)||'סוג',desc:str(o.desc,160),battery:!!o.battery}),
     items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
   let n=0;COLS.forEach(c=>(Array.isArray(d[c])?d[c]:[]).forEach(o=>{if(o&&typeof o==='object'){put(c,okId(o.id)?o.id:uid(),clean[c](o));n++}}));
@@ -628,7 +628,13 @@ const map={ready:false,pick:[],hl:[],
       const s=this.sticker(b.name,lw,lh);s.position.set(0,h*.5,d/2+.002);G.add(s);
       top=this.content(G,b.content||'cables',b,w,h,d);
     }else if(st==='pc'){
-      if(b.content==='laptop'){const n=3,th=h/n;
+      if(b.content==='mini'){const n=b.qty||5,c=Math.ceil(n/4),gp=w*.012/(c*.13+(c-1)*.012),uw=(w-gp*(c-1))/c,uh=h/Math.min(n,4),led=this.mat(0x111111,{emissive:0x1d6fe0,emissiveIntensity:.9}),body=this.mat(0x202327,{metalness:.35,roughness:.45}),face=this.mat(0x34383d,{roughness:.5});
+        for(let k=0;k<n;k++){const col=Math.floor(k/4),row=k%4,x=w/2-uw/2-col*(uw+gp),y=row*uh,j=((k*37)%7-3)*.003;
+          G.add(this.mesh(new T.BoxGeometry(uw*.96,uh*.9,d*.96),body,x+j,y+uh*.45,j));
+          const fp=new T.Mesh(new T.PlaneGeometry(uw*.9,uh*.6),face);fp.position.set(x+j,y+uh*.45,d*.48+j+.002);G.add(fp);
+          const l=new T.Mesh(new T.CircleGeometry(uh*.1,10),led);l.position.set(x+j+uw*.32,y+uh*.45,d*.48+j+.003);G.add(l)}
+        const s=this.sticker(b.name,Math.min(w*.9,.22),Math.min(w*.9,.22)*.22);s.position.set(0,-.001+.012,d/2+.012);s.position.y=Math.max(.012,uh*.2);s.position.z=d*.48+.006;s.position.x=-w*.0;G.add(s);top=Math.min(n,4)*uh;
+      }else if(b.content==='laptop'){const n=3,th=h/n;
         for(let k=0;k<n;k++){const lp=this.mesh(new T.BoxGeometry(w,th*.8,d),this.mat(k%2?0x2e3236:0x3c4146,{metalness:.35,roughness:.45}),(k%2?.01:-.01),th*k+th*.4,(k-1)*.008);G.add(lp);
           G.add(this.mesh(new T.BoxGeometry(w*.98,th*.12,d*.98),this.mat(0x15171a),(k%2?.01:-.01),th*k+th*.4,(k-1)*.008))}
         const s=this.sticker(b.name,w*.5,w*.5*.25);s.rotation.x=-Math.PI/2;s.position.set(0,h+.002,0);G.add(s);top=h;
@@ -677,6 +683,7 @@ const map={ready:false,pick:[],hl:[],
     }
     return{G,top}},
   dims(b){const f={s:.85,m:1,l:1.15}[b.size||'m']||1;
+    if(b.style==='pc'&&b.content==='mini'){const n=b.qty||5,c=Math.ceil(n/4);return[c*.13+(c-1)*.012,Math.min(n,4)*.045,.13].map(v=>v*f)}
     if(b.style==='pc')return(b.content==='laptop'?[.34,.09,.24]:[.19,.38,.4]).map(v=>v*f);
     return{s:[.3,.2,.28],m:[.42,.28,.38],l:[.56,.36,.5]}[b.size||'m']},
   /* lay out one shelf level: slots run right (+x) to left; each slot holds a full-depth box or a back + front pair */
