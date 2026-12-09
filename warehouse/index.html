@@ -426,7 +426,8 @@ function renderPanel(){
     ${st==='open'&&(ct==='net'||ct==='cables')?`<label style="margin-top:10px">צבע הכבל</label><div class="sw">${CABLE_COLORS.map(([c,t])=>`<button data-cc="${c}" title="${t}" style="background:${c};${c===(b.cableColor||'#1c1e21')?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="${t}"></button>`).join('')}</div>`:''}
     ${st==='pc'?`<label style="margin-top:10px">איזה מחשב<select data-bf="content">${opts(PCS,PCS.some(x=>x[0]===ct)?ct:'tower')}</select></label>${ct==='mini'?`<label style="margin-top:10px">כמה מחשבים<select data-bf="qty">${Array.from({length:12},(_,k)=>k+1).map(n=>`<option value="${n}"${n===(b.qty||5)?' selected':''}>${n}</option>`).join('')}</select></label>`:''}`:''}
     ${st==='battery'?`<label style="margin-top:10px">סוג סוללות<select data-bf="content">${opts(BATS,ct==='small'?'small':'big')}</select></label>
-      <label style="margin-top:10px">מצב טעינה</label>${segH('data-charged',[['1','טעונות'],['0','לא טעונות']],b.charged?'1':'0')}`:''}
+      <label style="margin-top:10px">מצב טעינה</label>${segH('data-charged',[['1','טעונות'],['0','לא טעונות']],b.charged?'1':'0')}
+      <label style="margin-top:10px">כמה סוללות יש<input data-bf="count" type="number" inputmode="numeric" min="0" max="999" value="${+b.count||0}"></label>`:''}
     <label style="margin-top:10px">גודל</label>${segH('data-size',SIZES,b.size||'m')}
     <label style="margin-top:10px">צבע הארגז</label><div class="sw">${COLORS.map(c=>`<button data-color="${c}" style="background:${c};${c===b.color?'outline:3px solid var(--ink);outline-offset:1px':''}" aria-label="צבע ${c}"></button>`).join('')}<input type="color" data-bf="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#2f5fa7')}" style="width:52px;min-height:36px;padding:2px" aria-label="צבע אחר"></div>
     <div class="row" style="margin-top:16px"><button class="btn del" data-pc="delbox" style="border-color:var(--line)">מחק ארגז</button></div>`;
@@ -442,7 +443,7 @@ function renderPanel(){
     </div>
     <div class="row" style="margin-top:4px"><button class="btn sm" data-pc="right">${mv[0]}</button><button class="btn sm" data-pc="left">${mv[1]}</button><button class="btn sm" data-pc="addbox">+ ארגז בארון הזה</button></div>
     <h3 style="margin-top:16px">ארגזים בארון (${bx.length})</h3>
-    <div class="mini">${bx.length?bx.map(([bid,b])=>`<div><button class="btn sm" data-pick="${esc(bid)}" style="flex:1;text-align:start">${esc(b.name)}</button><span style="color:var(--mute)">${levelName(c,b.level||1)}</span></div>`).join(''):'<div style="color:var(--mute)">אין ארגזים</div>'}</div>
+    <div class="mini">${bx.length?bx.map(([bid,b])=>`<div><button class="btn sm" data-pick="${esc(bid)}" style="flex:1;text-align:start">${esc(b.name)}${b.style==='battery'?` — <b>${+b.count||0}</b>`:''}</button><span style="color:var(--mute)">${levelName(c,b.level||1)}</span></div>`).join(''):'<div style="color:var(--mute)">אין ארגזים</div>'}</div>
     <div class="row" style="margin-top:16px"><button class="btn del" data-pc="delcab" style="border-color:var(--line)">מחק ארון</button></div>`;
   }else{
     selected=null;
@@ -458,7 +459,7 @@ function clampBoxes(cid,cab){for(const[bid,b]of S.boxes)if(b.cab===cid&&(b.level
 const editBox=patch=>{if(!selected)return;const b=S.boxes.get(selected.id);if(b)put('boxes',selected.id,{...b,...patch})};
 $('#panel').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.bf&&selected){const b=S.boxes.get(selected.id);if(!b)return;let v=t.value;const f=t.dataset.bf;
-    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=b.name;return}}if(f==='level'||f==='slot'||f==='qty')v=+v;
+    if(f==='name'){v=v.trim().slice(0,40);if(!v){t.value=b.name;return}}if(f==='level'||f==='slot'||f==='qty')v=+v;if(f==='count'){v=Math.max(0,Math.min(999,Math.round(+v||0)));t.value=v}
     const nb={...b,[f]:v};if(f==='cab'){nb.level=Math.min(nb.level||1,maxLevel(S.cabinets.get(v)))}
     if(f==='style'&&v==='open'&&!CONTENTS.some(c=>c[0]===nb.content))nb.content='cables';
     if(f==='style'&&v==='battery'&&!BATS.some(c=>c[0]===nb.content))nb.content='big';
@@ -509,7 +510,7 @@ $('#bApply').onclick=()=>{
   if(!d||typeof d!=='object'){toast('הטקסט אינו גיבוי תקין');return}
   const clean={
     cabinets:o=>({name:str(o.name,40)||'ארון',kind:['flam','locker','charger'].includes(o.kind)?o.kind:'shelf',levels:Math.max(2,Math.min(6,+o.levels||4)),wall:['left','right'].includes(o.wall)?o.wall:'back',order:+o.order||0}),
-    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS,...PCS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,qty:Math.max(1,Math.min(12,+o.qty||5)),t:+o.t||Date.now()}),
+    boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS,...PCS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,qty:Math.max(1,Math.min(12,+o.qty||5)),count:Math.max(0,Math.min(999,Math.round(+o.count||0))),t:+o.t||Date.now()}),
     types:o=>({name:str(o.name,60)||'סוג',desc:str(o.desc,160),battery:!!o.battery}),
     items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
   let n=0;COLS.forEach(c=>(Array.isArray(d[c])?d[c]:[]).forEach(o=>{if(o&&typeof o==='object'){put(c,okId(o.id)?o.id:uid(),clean[c](o));n++}}));
@@ -689,6 +690,13 @@ const map={ready:false,pick:[],hl:[],
           G.add(this.mesh(new T.BoxGeometry(.026,bh,.042),bm,x,bh/2+th,z));G.add(this.mesh(new T.BoxGeometry(.018,.012,.02),tip,x,bh+th+.006,z))}
         top=h*.6+.03}
       const s=this.sticker(b.name,w*.8,Math.min(th2*.8,w*.8*.22),b.charged?'#1f9d55':'#f08c00','#ffffff');s.position.set(0,th2*.5,d/2+.003);G.add(s);
+      {const cw=Math.min(w*.62,.3),ch=cw*.5,cv=document.createElement('canvas');cv.width=512;cv.height=256;const x=cv.getContext('2d'),c=b.charged?'#1f9d55':'#f08c00';
+        x.fillStyle='#fff';x.fillRect(0,0,512,256);x.fillStyle=c;x.fillRect(0,0,512,70);x.direction='rtl';x.textAlign='center';x.textBaseline='middle';
+        x.fillStyle='#fff';x.font='800 44px Heebo, sans-serif';x.fillText((b.content==='small'?'קשר':'שקד')+' · '+(b.charged?'טעונות':'לא טעונות'),256,38);
+        x.fillStyle='#16191c';x.font='800 160px Heebo, sans-serif';x.fillText(String(+b.count||0),256,168);x.strokeStyle=c;x.lineWidth=12;x.strokeRect(6,6,500,244);
+        const tx=new T.CanvasTexture(cv);tx.anisotropy=4;const card=new T.Mesh(new T.PlaneGeometry(cw,ch),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));
+        card.position.set(0,top+ch/2+.01,d*.1);card.rotation.x=-.12;G.add(card);
+        G.add(this.mesh(new T.BoxGeometry(.012,.02,.012),this.mat(0x333333),0,top+.005,d*.1));top+=ch+.01}
     }else if(st==='worn'){
       const iron=this.mat(col.clone().lerp(new T.Color(0x4a4036),.6),{metalness:.6,roughness:.9}),edge=this.mat(0x2e2a26,{metalness:.7,roughness:.6});
       G.add(this.mesh(new T.BoxGeometry(w,h,d),iron,0,h/2,0));
