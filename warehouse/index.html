@@ -547,6 +547,22 @@ const map={ready:false,pick:[],hl:[],
     let fs=h*.6;x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillStyle=fg;
     do{x.font=`${font} ${fs}px Heebo, sans-serif`;fs-=2}while(x.measureText(text).width>w*.9&&fs>10);
     x.fillText(text,w/2,h/2+2);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t},
+  /* floating count board for battery trays, readable from the full view */
+  batBoard(cid){const tot={big:[0,0],small:[0,0]};let any=false;
+    for(const b of S.boxes.values())if(b.cab===cid&&b.style==='battery'){any=true;tot[b.content==='small'?'small':'big'][b.charged?0:1]+=+b.count||0}
+    if(!any)return null;const rows=[['שקד','big'],['קשר','small']].filter(([,k])=>[...S.boxes.values()].some(b=>b.cab===cid&&b.style==='battery'&&(b.content==='small'?'small':'big')===k));
+    const W=640,rh=96,H=78+rows.length*rh+8,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+    x.fillStyle='rgba(255,255,255,.95)';x.fillRect(0,0,W,H);x.strokeStyle='#16191c';x.lineWidth=6;x.strokeRect(3,3,W-6,H-6);
+    x.direction='rtl';x.textAlign='center';x.textBaseline='middle';const cx=[W-110,W-330,W-540];
+    x.fillStyle='#1f9d55';x.fillRect(W-440+0,8,220,66);x.fillStyle='#f08c00';x.fillRect(8,8,W-440-8+0,66);
+    x.fillStyle='#fff';x.font='800 40px Heebo, sans-serif';x.fillText('טעונות',cx[1],42);x.fillText('לא טעונות',cx[2],42);
+    x.fillStyle='#16191c';x.font='800 44px Heebo, sans-serif';x.fillText('סוללות',cx[0],42);
+    rows.forEach(([n,k],r)=>{const y=78+r*rh+rh/2;x.strokeStyle='#c9ced3';x.lineWidth=3;x.beginPath();x.moveTo(8,78+r*rh);x.lineTo(W-8,78+r*rh);x.stroke();
+      x.fillStyle='#16191c';x.font='800 54px Heebo, sans-serif';x.fillText(n,cx[0],y);
+      x.font='800 76px Heebo, sans-serif';x.fillStyle='#1f9d55';x.fillText(String(tot[k][0]),cx[1],y+4);x.fillStyle='#e07b00';x.fillText(String(tot[k][1]),cx[2],y+4)});
+    x.strokeStyle='#c9ced3';x.lineWidth=3;[W-220,W-440].forEach(v=>{x.beginPath();x.moveTo(v,8);x.lineTo(v,H-8);x.stroke()});
+    const t=new THREE.CanvasTexture(cv);t.anisotropy=4;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+    const sh=.72*H/270;sp.scale.set(sh*W/H,sh,1);sp.renderOrder=6;return sp},
   sprite(text,scale=.5){const t=this.texLabel(text,{bg:'rgba(255,255,255,.92)',w:512,h:110});
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(scale*4.65,scale,1);sp.renderOrder=5;return sp},
   clear(){this.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.dispose()})}});this.g.clear();this.hl=[]},
@@ -746,7 +762,9 @@ const map={ready:false,pick:[],hl:[],
     const backD=Math.max(.6,...back.map(B=>B.D));let zmax=2.5;
     ['left','right'].forEach(wl=>{let z=backD+.55;built.filter(B=>B.wall===wl).forEach(B=>{const s=wl==='left'?1:-1;
       B.G.rotation.y=s*Math.PI/2;B.G.position.set(-s*(hw[wl]-B.D/2-.05),0,z+B.W/2);z+=B.W+.2});zmax=Math.max(zmax,z)});
-    built.forEach(B=>{this.g.add(B.G);B.G.updateMatrixWorld(true);const lb=this.sprite(B.c.name,.17);lb.position.copy(B.G.localToWorld(new T.Vector3(0,B.label,0)));this.g.add(lb)});
+    built.forEach(B=>{this.g.add(B.G);B.G.updateMatrixWorld(true);const lb=this.sprite(B.c.name,.17);const bb=this.batBoard(B.id),by=bb?B.H+.12+bb.scale.y/2:0;
+      lb.position.copy(B.G.localToWorld(new T.Vector3(0,bb?by+bb.scale.y/2+.14:B.label,0)));this.g.add(lb);
+      if(bb){bb.position.copy(B.G.localToWorld(new T.Vector3(0,by,0)));this.g.add(bb)}});
     this.buildRoom(hw.left,hw.right,zmax+1.2);
     const groups=new Map(),floor=[],placed=[];
     for(const[id,b]of S.boxes){const B=built.find(q=>q.id===b.cab);if(!B){floor.push([id,b]);continue}
