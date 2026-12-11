@@ -67,13 +67,21 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
 .zt tfoot td{font-weight:800;background:var(--hd);border-top:2px solid var(--ink)}
 .scroll{overflow-x:auto}.zt .ph{display:none;font-size:13px;font-weight:500;color:var(--mute);white-space:normal;line-height:1.35;margin-top:2px}
 @media(max-width:700px){.zt th:nth-child(2),.zt th:nth-child(3),.zt td.wh,.zt td.lc,.zt tfoot td:nth-child(2),.zt tfoot td:nth-child(3){display:none}.zt .ph{display:block}.zt td{padding:10px 6px}.zt th{padding:8px 4px;font-size:13px}.zt td.nm{white-space:normal;font-size:17px}}
-.grp{display:flex;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;align-items:center;background:var(--card);padding:12px 14px;border-radius:12px;margin-top:18px;cursor:pointer}
-.grp b{font-size:21px}.grp .loc{font-size:14px;color:var(--mute);margin-inline-start:8px}.grp .cnt{display:flex;gap:10px;flex-wrap:wrap;font-weight:600;font-size:15px}
-.it{display:grid;grid-template-columns:1.1fr 1fr 130px 1.4fr 1.4fr 48px;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
-.it.head{font-size:14px;color:var(--mute);font-weight:600;padding-block:8px}
-.it .ser{font-weight:700;font-size:18px;direction:ltr;text-align:right;overflow-wrap:anywhere}
-.it .loc{font-size:13px;color:var(--mute);margin-top:2px}
-.it select,.it input{min-height:42px;padding:6px 10px;font-size:16px}
+.xlw{overflow-x:auto;margin-top:8px;border:1px solid var(--grid)}
+.xl{border-collapse:collapse;width:100%;min-width:680px;font-size:16px;background:var(--bg)}
+.xl th,.xl td{border:1px solid var(--grid);padding:0;height:44px;vertical-align:middle;text-align:start}
+.xl thead th{position:sticky;top:0;z-index:2;background:var(--hd);font-size:14px;font-weight:700;padding:6px 8px;height:auto}
+.xl td.rn{background:var(--hd);color:var(--mute);font-size:13px;text-align:center;width:38px;font-variant-numeric:tabular-nums}
+.xl td.c-typ{padding:0 10px;cursor:pointer;white-space:nowrap}.xl td.c-ser{padding:0 10px;cursor:pointer;width:150px}
+.xl .ser{font-weight:700;font-size:17px;direction:ltr;text-align:right;white-space:nowrap}
+.xl td.c-st{width:120px}.xl td.c-box{width:170px}.xl td.c-del{width:44px;text-align:center}
+.xl select,.xl input{border:0;border-radius:0;background:transparent;width:100%;height:43px;min-height:0;padding:4px 8px;font-size:16px}
+.xl select:focus,.xl input:focus{outline:2px solid #1f7a45;outline-offset:-2px}
+.xl .pill{border-radius:0;height:43px;min-height:0;width:100%}
+.xl .c-del button{border:0;background:transparent;min-height:0;height:43px;width:100%;color:var(--mute);font-size:16px;cursor:pointer}.xl .c-del button:hover{color:var(--bad)}
+.xl tr.it:nth-child(even) td:not(.rn):not(.c-st){background:var(--zb)}.xl tr.it:hover td:not(.c-st){background:#2f7de114}
+.xl tr.grp td{background:var(--hd);padding:6px 10px;cursor:pointer;border-top:2px solid var(--ink)}
+.xl tr.grp b{font-size:18px}.xl tr.grp .loc{font-size:13px;color:var(--mute);margin-inline-start:8px}.xl tr.grp .gi{position:sticky;inset-inline-start:10px;display:flex;justify-content:space-between;align-items:center;gap:4px 14px;flex-wrap:wrap;width:min(100%,calc(100vw - 60px))}.xl tr.grp .cnt{display:flex;gap:10px;flex-wrap:wrap;font-weight:600;font-size:14px}
 .pill{font:700 16px Heebo;min-height:42px;width:100%;border:0;border-radius:10px;cursor:pointer;color:#fff}
 .pill.dk{color:#16191c}
 .pill small{display:block;font-size:11px;font-weight:500;opacity:.85}
@@ -91,9 +99,6 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
 .backup textarea{min-height:110px;font:14px ui-monospace,monospace;direction:ltr;margin-top:10px}
 @media(max-width:900px){.mapgrid{grid-template-columns:1fr}.panel{max-height:none}.qa{grid-template-columns:1fr 1fr}.qa .full{grid-column:1/-1}}
 @media(max-width:700px){
- .it{grid-template-columns:1fr 1fr;grid-template-areas:"ser st" "typ st2" "box box" "note note";gap:6px 10px;padding:12px 4px}
- .it.head{display:none}.it .c-typ{grid-area:typ}.it .c-ser{grid-area:ser}.it .c-st{grid-area:st;grid-row:1/3}.it .c-box{grid-area:box}.it .c-note{grid-area:note;display:flex;gap:6px}.it .c-del{display:none}
- .it .c-note .del2{display:inline-flex}
  .types .t{grid-template-columns:1fr auto 48px;grid-template-areas:"n b x" "d d d"}.types .t .tn{grid-area:n}.types .t .td{grid-area:d}.types .t .tc{display:none}
  .qa{grid-template-columns:1fr}
  .fig{height:52vh}}
@@ -318,19 +323,19 @@ function renderList(){
     .sort((a,b)=>(ord.get(gk(a[1]))-ord.get(gk(b[1])))||typeName(a[1].type).localeCompare(typeName(b[1].type),'he')||String(a[1].serial).localeCompare(String(b[1].serial),'he',{numeric:true}));
   if(!S.items.size){$('#list').innerHTML='<div class="empty">אין עדיין פריטים. הדבק מספרי צ׳ למעלה, בחר סוג ולחץ ״הוסף״.</div>';return}
   if(!L.length){$('#list').innerHTML='<div class="empty">לא נמצאו פריטים.</div>';return}
-  let cur=null;
-  $('#list').innerHTML=L.map(([id,i])=>{const s=stOf(i.status),t=S.types.get(i.type),g=gk(i);let h='';
+  let cur=null,n=0;
+  const rows=L.map(([id,i])=>{const s=stOf(i.status),t=S.types.get(i.type),g=gk(i);let h='';
     if(g!==cur){cur=g;const G=L.filter(([,x])=>gk(x)===g).map(([,x])=>x),c={};G.forEach(x=>c[x.status]=(c[x.status]||0)+1);
-      h=`<div class="grp" data-grp="${esc(g)}"><div><b>${esc(g==='_none'?'ללא ארגז':S.boxes.get(g).name)}</b><span class="loc">${g==='_none'?'':esc(boxLoc(g).split(' · ').slice(0,2).join(' · '))}</span></div>
-      <div class="cnt"><span>${G.length} פריטים</span>${Object.keys(ST).filter(k=>c[k]).map(k=>`<span><span class="dot" style="background:${ST[k].c}"></span>${c[k]} ${ST[k].t}</span>`).join('')}</div></div>
-      <div class="it head"><div>סוג</div><div>מספר צ׳</div><div>מצב</div><div>העבר לארגז</div><div>הערה</div><div></div></div>`}
-    return h+`<div class="it" data-id="${esc(id)}">
-    <div class="c-typ" title="${esc(t&&t.desc)}">${esc(typeName(i.type))}</div>
-    <div class="c-ser"><div class="ser">${esc(i.serial)}</div></div>
-    <div class="c-st"><button class="pill${s.dk?' dk':''}" style="background:${s.c}" data-st="${esc(id)}">${s.t}${i.changed?`<small>מ־${heD(i.changed)}</small>`:''}</button></div>
-    <div class="c-box"><select data-box="${esc(id)}" aria-label="ארגז">${boxOptions(i.box)}</select></div>
-    <div class="c-note"><input data-note="${esc(id)}" value="${esc(i.note)}" placeholder="הערה" aria-label="הערה"><button class="btn sm del del2" data-del="${esc(id)}" aria-label="מחק">מחק</button></div>
-    <div class="c-del"><button class="btn sm del" data-del="${esc(id)}" aria-label="מחק פריט">✕</button></div></div>`}).join('');
+      h=`<tr class="grp" data-grp="${esc(g)}"><td colspan="7"><div class="gi"><div><b>${esc(g==='_none'?'ללא ארגז':S.boxes.get(g).name)}</b><span class="loc">${g==='_none'?'':esc(boxLoc(g).split(' · ').slice(0,2).join(' · '))}</span></div>
+      <span class="cnt"><span>${G.length} פריטים</span>${Object.keys(ST).filter(k=>c[k]).map(k=>`<span><span class="dot" style="background:${ST[k].c}"></span>${c[k]} ${ST[k].t}</span>`).join('')}</span></div></td></tr>`}
+    return h+`<tr class="it" data-id="${esc(id)}"><td class="rn">${++n}</td>
+    <td class="c-typ" title="${esc(t&&t.desc)}">${esc(typeName(i.type))}</td>
+    <td class="c-ser"><div class="ser">${esc(i.serial)}</div></td>
+    <td class="c-st"><button class="pill${s.dk?' dk':''}" style="background:${s.c}" data-st="${esc(id)}">${s.t}${i.changed?`<small>מ־${heD(i.changed)}</small>`:''}</button></td>
+    <td class="c-box"><select data-box="${esc(id)}" aria-label="ארגז">${boxOptions(i.box)}</select></td>
+    <td class="c-note"><input data-note="${esc(id)}" value="${esc(i.note)}" placeholder="הערה" aria-label="הערה"></td>
+    <td class="c-del"><button data-del="${esc(id)}" aria-label="מחק פריט" title="מחק">✕</button></td></tr>`}).join('');
+  $('#list').innerHTML=`<div class="xlw"><table class="xl"><thead><tr class="it head"><th></th><th>סוג</th><th>מספר צ׳</th><th>מצב</th><th>ארגז</th><th>הערה</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 $('#list').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.box!=null){const i=S.items.get(t.dataset.box);if(i)put('items',t.dataset.box,{...i,box:t.value})}
