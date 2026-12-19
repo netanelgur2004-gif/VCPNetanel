@@ -103,6 +103,41 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
  .qa{grid-template-columns:1fr}
  .fig{height:52vh}}
 .del2{display:none;align-items:center;justify-content:center;min-width:48px}
+/* ---- מסדר ---- */
+.msbtn{font-size:20px;min-height:54px;padding:8px 26px}
+.xl .who{font-size:13px;color:var(--mute);font-weight:500}
+#ms{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+#ms[hidden]{display:none}
+.mw{max-width:640px;margin:auto;padding:12px 14px 120px}
+.mtop{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 10px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.mtop .x{min-width:48px;padding:0}.mprog{flex:1;font-weight:700;font-size:15px}
+.bar{height:10px;border-radius:6px;background:var(--line);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .2s}
+.mbig{display:grid;gap:12px;margin-top:16px}.mbig .btn{min-height:72px;font-size:21px;font-weight:800;text-align:start;padding:10px 20px}
+.mbig .btn small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.mres{background:#1f9d5518;border:2px solid var(--ok)!important}
+.mg{font-size:28px;margin:16px 0 10px}
+.mit{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.mit.s-ok{border-color:var(--ok);background:#1f9d550d}.mit.s-miss{border-color:var(--bad);background:#d930250d}.mit.s-bad{border-color:var(--empty);background:#f08c000f}
+.mhd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.mhd b{font-size:19px}.mser{font-size:22px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}
+.mwho{font-size:14px;color:var(--mute)}
+.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.m3 button{min-height:64px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 17px Heebo;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.m3 button span{font-size:15px}
+.m3 .ok.on{background:var(--ok);border-color:var(--ok);color:#fff}.m3 .miss.on{background:var(--bad);border-color:var(--bad);color:#fff}.m3 .bad.on{background:var(--empty);border-color:var(--empty);color:#16191c}
+.mit input{margin-top:8px;min-height:44px;font-size:16px}
+.mnav{position:fixed;bottom:0;inset-inline:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.mnav>div{max-width:640px;margin:auto;display:flex;gap:10px;align-items:center}
+.mnav .btn{min-height:58px;font-size:19px}.mnav .pri{flex:1}.mleft{flex:1;text-align:center;color:var(--mute);font-weight:700}
+.mall{width:100%;min-height:56px;font-size:18px;font-weight:800}
+.mchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.mchips span{padding:6px 14px;border-radius:20px;font-weight:800;font-size:17px}
+.msec{margin-top:18px}.msec h3{font-size:20px}
+.mrow{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.mrow .mser{font-size:18px}
+.mrow small{display:block;color:var(--mute);font-size:14px}
+.mgh{background:var(--hd);padding:6px 12px;font-weight:800;margin-top:8px;border-radius:8px 8px 0 0}
+.mhist{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:start;min-height:56px}
+details.mman{margin-top:24px;border:2px solid var(--line);border-radius:14px;padding:10px 14px}details.mman summary{font-weight:800;font-size:18px;cursor:pointer;min-height:40px;display:flex;align-items:center}
+.mman textarea{min-height:120px;font-size:15px;margin-top:8px}.mman .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:520px){.mman .row3{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -110,6 +145,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
 <div class="wrap">
 <header>
   <div><h1>מחסן הציוד</h1></div>
+  <button class="btn pri msbtn" id="msOpen">📋 מסדר</button>
   <div id="sync"><i></i><span>מתחבר…</span></div>
 </header>
 
@@ -167,6 +203,8 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
 </div>
 
 <div id="pop" hidden></div>
+<div id="ms" hidden></div>
+<datalist id="msSold"></datalist><datalist id="msBoxes"></datalist><datalist id="msTypes"></datalist>
 <div id="toast" hidden><span id="toastT"></span><button id="toastU" hidden>ביטול</button></div>
 
 <script src="lib/three.min.js"></script>
@@ -195,7 +233,8 @@ const stOf=k=>ST[k]||ST.ok;
 
 /* ---------- data ---------- */
 const COLS=['cabinets','boxes','items','types'];
-const S={cabinets:new Map(),boxes:new Map(),items:new Map(),types:new Map()};
+const S={cabinets:new Map(),boxes:new Map(),items:new Map(),types:new Map(),musters:new Map()};
+const LIVE=[...COLS,'musters'];
 let db=null,conn='connecting',pend=0,fitted=false,seedAsof='';
 const Q=[];let qRun=false;
 function enqueue(fn){Q.push(fn);pend++;syncLine();if(!qRun)drain()}
@@ -208,6 +247,7 @@ async function drain(){qRun=true;
     pend--;syncLine()}
   qRun=false}
 function put(col,id,data){S[col].set(id,data);render();if(db)enqueue(()=>db.collection(col).doc(id).set(data))}
+function putQ(col,id,data){S[col].set(id,data);if(db)enqueue(()=>db.collection(col).doc(id).set(data))}
 function del(col,id){S[col].delete(id);render();if(db)enqueue(()=>db.collection(col).doc(id).delete())}
 function syncLine(){
   const m={connecting:['#7d858c','מתחבר לשמירה המשותפת…'],live:['#1f9d55','מסונכרן — כל שינוי נראה מיד גם לסגן'],stale:['#f08c00','אין חיבור כרגע — ייתכן שהנתונים לא עדכניים'],
@@ -221,11 +261,11 @@ async function connect(){
   if(!db){conn='local';try{const sd=JSON.parse($('#seed').textContent);COLS.forEach(c=>{if(sd[c])S[c]=new Map(Object.entries(sd[c]))});seedAsof=sd.asof||''}catch{}
     syncLine();render();if(map.ready){fitted=true;map.fit()}return}
   const fresh=new Set();
-  const timer=setTimeout(()=>{if(fresh.size<COLS.length){conn='stale';syncLine()}},10000);
-  COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
+  const timer=setTimeout(()=>{if(fresh.size<LIVE.length){conn='stale';syncLine()}},10000);
+  LIVE.forEach(col=>db.collection(col).onSnapshot(s=>{
     const m=new Map();s.docs.forEach(d=>{const v=d.data();if(v)m.set(d.id,{...v})});S[col]=m;
-    if(!s.metadata.fromCache){fresh.add(col);if(fresh.size===COLS.length){clearTimeout(timer);if(conn!=='ro')conn='live'}}
-    syncLine();render();if(!fitted&&fresh.size===COLS.length&&map.ready){fitted=true;map.fit()}
+    if(!s.metadata.fromCache){fresh.add(col);if(fresh.size===LIVE.length){clearTimeout(timer);if(conn!=='ro')conn='live'}}
+    syncLine();if(col==='musters'){if(!typing('#ms'))renderMs();return}render();if(!fitted&&fresh.size===LIVE.length&&map.ready){fitted=true;map.fit()}
   },e=>{clearTimeout(timer);conn='error';syncLine();console.warn(col,e)}));
 }
 
@@ -264,6 +304,7 @@ function render(){
   if(!typing('#list'))renderList();else listDirty=true;
   if(!typing('#panel'))renderPanel();else panelDirty=true;
   if(!typing('.types'))renderTypes();
+  if(!typing('#ms'))renderMs();
   renderSelects();
   map.rebuild();
 }
@@ -334,7 +375,7 @@ function renderList(){
       <span class="cnt"><span>${G.length} פריטים</span>${Object.keys(ST).filter(k=>c[k]).map(k=>`<span><span class="dot" style="background:${ST[k].c}"></span>${c[k]} ${ST[k].t}</span>`).join('')}</span></div></td></tr>`}
     return h+`<tr class="it" data-id="${esc(id)}"><td class="rn">${++n}</td>
     <td class="c-typ" title="${esc(t&&t.desc)}">${esc(typeName(i.type))}</td>
-    <td class="c-ser"><div class="ser">${esc(i.serial)}</div></td>
+    <td class="c-ser"><div class="ser">${esc(i.serial)}</div>${i.signedTo?`<div class="who">חתום: ${esc(i.signedTo)}</div>`:''}</td>
     <td class="c-st"><button class="pill${s.dk?' dk':''}" style="background:${s.c}" data-st="${esc(id)}">${s.t}${i.changed?`<small>מ־${heD(i.changed)}</small>`:''}</button></td>
     <td class="c-box"><select data-box="${esc(id)}" aria-label="ארגז">${boxOptions(i.box)}</select></td>
     <td class="c-note"><input data-note="${esc(id)}" value="${esc(i.note)}" placeholder="הערה" aria-label="הערה"></td>
@@ -522,9 +563,115 @@ $('#bApply').onclick=()=>{
     cabinets:o=>({name:str(o.name,40)||'ארון',kind:['flam','locker','charger'].includes(o.kind)?o.kind:'shelf',levels:Math.max(2,Math.min(6,+o.levels||4)),wall:['left','right'].includes(o.wall)?o.wall:'back',order:+o.order||0}),
     boxes:o=>({name:str(o.name,40)||'ארגז',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#2f5fa7',size:['s','m','l'].includes(o.size)?o.size:'m',style:STYLES.some(s=>s[0]===o.style)?o.style:'closed',content:[...CONTENTS,...BATS,...PCS].some(s=>s[0]===o.content)?o.content:'cables',cab:okId(o.cab)?o.cab:'',level:Math.max(1,Math.min(6,+o.level||1)),slot:Math.max(0,Math.min(10,+o.slot||0)),depth:DEPTHS.some(s=>s[0]===o.depth)?o.depth:'full',cableColor:/^#[0-9a-f]{6}$/i.test(o.cableColor)?o.cableColor:'',charged:!!o.charged,qty:Math.max(1,Math.min(12,+o.qty||5)),count:Math.max(0,Math.min(999,Math.round(+o.count||0))),t:+o.t||Date.now()}),
     types:o=>({name:str(o.name,60)||'סוג',desc:str(o.desc,160),battery:!!o.battery}),
-    items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
+    items:o=>({type:okId(o.type)?o.type:'',serial:str(o.serial,40),status:ST[o.status]?o.status:'ok',box:okId(o.box)?o.box:'',note:str(o.note,200),changed:/^\d{4}-\d\d-\d\d$/.test(o.changed)?o.changed:'',signedTo:str(o.signedTo,40),hist:Array.isArray(o.hist)?o.hist.slice(-10).filter(h=>h&&ST[h.s]).map(h=>({s:h.s,d:str(h.d,10)})):[]})};
   let n=0;COLS.forEach(c=>(Array.isArray(d[c])?d[c]:[]).forEach(o=>{if(o&&typeof o==='object'){put(c,okId(o.id)?o.id:uid(),clean[c](o));n++}}));
   toast(n?`נטענו ${n} רשומות`:'לא נמצאו נתונים בגיבוי');if(n)$('#bArea').hidden=true};
+
+/* ---------- מסדר ---------- */
+const MK={reg:['מסדר צל״ם','בדיקה רגילה'],sign:['החתמה לפני תרגיל','לבחור למי חתום כל פריט'],ret:['זיכוי אחרי תרגיל','לבדוק מה חזר']};
+const MS={ok:['✅','נמצא','חזר'],miss:['❌','חסר','חסר'],bad:['⚠️','תקול','תקול']};
+let msView='home',msId=null,msMsgT='',msManOpen=false,msAdd={b:'',n:''};
+const stLbl=(m,k)=>MS[k][m&&m.kind==='ret'?2:1];
+const fmtDT=t=>{const d=new Date(t);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const nk=v=>String(v||'').replace(/["״”'׳`\s]/g,'');
+const openMuster=()=>[...S.musters.entries()].find(([,m])=>m&&m.status==='open');
+function msGroups(){const g=new Map();
+  for(const[id,i]of S.items){if(isBat(i.type))continue;const b=i.box&&S.boxes.has(i.box)?i.box:'_none';if(!g.has(b))g.set(b,[]);g.get(b).push({id,name:typeName(i.type),serial:String(i.serial),who:i.signedTo||''})}
+  return[...g.entries()].map(([b,L])=>({box:b,name:b==='_none'?'ספיירים / ללא ארגז':S.boxes.get(b).name,items:L.sort((x,y)=>x.name.localeCompare(y.name,'he')||x.serial.localeCompare(y.serial,'he',{numeric:true}))}))
+    .sort((a,b)=>a.box==='_none'?1:b.box==='_none'?-1:a.name.localeCompare(b.name,'he',{numeric:true}))}
+const msCur=()=>msId&&S.musters.get(msId);
+function msSave(m){putQ('musters',msId,m);renderMs()}
+function msStats(m){let n=0,done=0;const c={ok:0,miss:0,bad:0};for(const g of m.groups)for(const it of g.items){n++;const k=(m.marks[it.id]||{}).s;if(k){done++;c[k]++}}return{n,done,c}}
+function msStart(kind){const groups=msGroups();if(!groups.length){toast('אין פריטים לבדיקה — הוסף ציוד קודם');return}
+  msId=uid();msView='run';putQ('musters',msId,{kind,status:'open',start:Date.now(),idx:0,groups,marks:{}});renderMs();$('#ms').scrollTo(0,0)}
+function msFinish(){const m=msCur();if(!m)return;const d=today();let ch=0;
+  for(const g of m.groups)for(const it of g.items){const mk=m.marks[it.id],i=S.items.get(it.id);if(!mk||!mk.s||!i)continue;const ni={...i};let dirty=false;
+    if(i.status!==mk.s){ni.status=mk.s;ni.changed=d;ni.hist=[...(i.hist||[]),{s:mk.s,d}].slice(-10);dirty=true}
+    if(m.kind==='sign'&&(mk.who??it.who)!==(i.signedTo||'')){ni.signedTo=(mk.who??it.who)||'';dirty=true}
+    if(m.kind==='ret'&&mk.s==='ok'&&i.signedTo){ni.signedTo='';dirty=true}
+    if(dirty){putQ('items',it.id,ni);ch++}}
+  msView='sum';putQ('musters',msId,{...m,status:'done',end:Date.now()});render();$('#ms').scrollTo(0,0)}
+function msText(m){const st=msStats(m),L=[`*${MK[m.kind][0]}* · ${fmtDT(m.start)}`,`✅ ${st.c.ok} ${stLbl(m,'ok')} | ❌ ${st.c.miss} חסר | ⚠️ ${st.c.bad} תקול (סה״כ ${st.n})`];
+  for(const k of['miss','bad']){const rows=[];for(const g of m.groups)for(const it of g.items){const mk=m.marks[it.id]||{};if(mk.s===k){const who=mk.who??it.who;rows.push(`${g.name}: ${it.name} ${it.serial}${who?` (${who})`:''}${mk.note?` – ${mk.note}`:''}`)}}
+    if(rows.length)L.push('',`*${MS[k][0]} ${MS[k][1]}:*`,...rows)}
+  if(!st.c.miss&&!st.c.bad)L.push('','הכול תקין ✅');return L.join('\n')}
+function msCompare(m){if(m.kind!=='ret')return null;const prev=[...S.musters.values()].filter(x=>x.kind==='sign'&&x.status==='done'&&x.start<m.start).sort((a,b)=>b.start-a.start)[0];if(!prev)return null;
+  const back=new Set(Object.entries(m.marks).filter(([,v])=>v.s==='ok').map(([k])=>k)),rows=[];
+  for(const g of prev.groups)for(const it of g.items){const mk=prev.marks[it.id]||{};const who=mk.who??it.who;if(mk.s==='ok'&&!back.has(it.id))rows.push({g:g.name,it,who})}
+  return{prev,rows}}
+function renderMs(){const el=$('#ms');if(el.hidden)return;
+  const sold=new Set();for(const i of S.items.values())if(i.signedTo)sold.add(i.signedTo);for(const m of S.musters.values())for(const v of Object.values(m.marks||{}))if(v.who)sold.add(v.who);
+  $('#msSold').innerHTML=[...sold].sort().map(n=>`<option value="${esc(n)}">`).join('');
+  $('#msBoxes').innerHTML=[...S.boxes.values()].map(b=>`<option value="${esc(b.name)}">`).join('');
+  $('#msTypes').innerHTML=[...S.types.values()].map(t=>`<option value="${esc(t.name)}">`).join('');
+  const m=msCur();if((msView==='run'||msView==='sum')&&!m)msView='home';
+  if(msView==='run'&&m&&m.status!=='open')msView='sum';
+  if(msView==='home'){const op=openMuster(),hist=[...S.musters.entries()].filter(([,x])=>x.status==='done').sort((a,b)=>b[1].start-a[1].start);
+    el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="close" aria-label="סגור">✕</button><div class="mprog" style="font-size:22px">מסדר</div></div>
+    ${op?(()=>{const st=msStats(op[1]);return`<div class="mbig"><button class="btn mres" data-m="resume" data-id="${esc(op[0])}">▶ המשך: ${esc(MK[op[1].kind][0])}<small>${st.done}/${st.n} נבדקו · התחיל ${fmtDT(op[1].start)}</small></button></div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm del" data-m="cancel" data-id="${esc(op[0])}">בטל את המסדר הפתוח</button></div>`})():`<div class="mbig">${Object.entries(MK).map(([k,[t,d]])=>`<button class="btn" data-m="start" data-k="${k}">${t}<small>${d}</small></button>`).join('')}</div>`}
+    ${hist.length?`<div class="msec"><h3>היסטוריה</h3><div class="mbig" style="margin-top:6px;gap:8px">${hist.slice(0,30).map(([id,x])=>{const st=msStats(x);return`<button class="btn mhist" data-m="view" data-id="${esc(id)}"><span>${esc(MK[x.kind][0])}<small>${fmtDT(x.start)}</small></span><span style="white-space:nowrap">${st.c.miss?`❌${st.c.miss} `:''}${st.c.bad?`⚠️${st.c.bad} `:''}${!st.c.miss&&!st.c.bad?'✅':''}</span></button>`}).join('')}</div></div>`:''}
+    <details class="mman"${msManOpen?' open':''}><summary>➕ הוספת צק״ג ופריטים</summary>
+      <div class="row3"><input id="mAddBox" list="msBoxes" placeholder="צק״ג" value="${esc(msAdd.b)}"><input id="mAddName" list="msTypes" placeholder="שם פריט" value="${esc(msAdd.n)}"><input id="mAddSer" placeholder="צ׳" inputmode="numeric"></div>
+      <button class="btn pri" data-m="add1" style="margin-top:8px;width:100%">הוסף פריט</button>
+      <textarea id="mPaste" placeholder="הדבקת רשימה — שורה לכל פריט:&#10;צק״ג 10 | מב״ן | 767158&#10;צק״ג 20 | טאבלט CF | 780524"></textarea>
+      <button class="btn" data-m="paste" style="margin-top:8px;width:100%">הוסף את כל הרשימה</button>
+      <div class="msg" id="mMsg">${esc(msMsgT)}</div></details></div>`;return}
+  if(msView==='run'){const st=msStats(m),gi=Math.min(m.idx||0,m.groups.length-1),g=m.groups[gi],left=g.items.filter(it=>!(m.marks[it.id]||{}).s).length,last=gi===m.groups.length-1;
+    el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="home" aria-label="יציאה (נשמר)">✕</button><div class="mprog">${esc(MK[m.kind][0])}<br>צק״ג ${gi+1} מתוך ${m.groups.length} | ${st.done}/${st.n} פריטים נבדקו<div class="bar"><i style="width:${st.n?st.done/st.n*100:0}%"></i></div></div></div>
+    <h2 class="mg">${esc(g.name)}</h2>
+    <button class="btn mall" data-m="all">✅ סמן הכול כ${stLbl(m,'ok')}</button>
+    ${g.items.map(it=>{const mk=m.marks[it.id]||{},who=mk.who??it.who;return`<div class="mit${mk.s?' s-'+mk.s:''}" data-id="${esc(it.id)}"><div class="mhd"><b>${esc(it.name)}</b><span class="mser">${esc(it.serial)}</span></div>
+      ${m.kind!=='sign'&&who?`<div class="mwho">חתום: ${esc(who)}</div>`:''}
+      <div class="m3">${['ok','miss','bad'].map(k=>`<button class="${k}${mk.s===k?' on':''}" data-ms="${k}">${MS[k][0]}<span>${stLbl(m,k)}</span></button>`).join('')}</div>
+      ${m.kind==='sign'?`<input data-mwho list="msSold" placeholder="חתום אצל (שם החייל)" value="${esc(who)}" autocomplete="off">`:''}
+      <input data-mnote placeholder="הערה" value="${esc(mk.note||'')}" maxlength="80"></div>`}).join('')}</div>
+    <div class="mnav"><div>${gi>0?'<button class="btn" data-m="prev">→ הקודם</button>':''}${left?`<div class="mleft">נשארו ${left} לסמן</div>`:`<button class="btn pri" data-m="next">${last?'סיום וסיכום ✓':'הצק״ג הבא ←'}</button>`}</div></div>`;return}
+  if(msView==='sum'){const st=msStats(m),cmp=msCompare(m);
+    const sec=k=>{let h='';for(const g of m.groups){const rows=g.items.filter(it=>(m.marks[it.id]||{}).s===k);if(!rows.length)continue;
+      h+=`<div class="mgh">${esc(g.name)}</div>`+rows.map(it=>{const mk=m.marks[it.id]||{},who=mk.who??it.who;return`<div class="mrow"><span>${esc(it.name)}${who?`<small>חתום: ${esc(who)}</small>`:''}${mk.note?`<small>${esc(mk.note)}</small>`:''}</span><span class="mser">${esc(it.serial)}</span></div>`}).join('')}return h};
+    el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="home" aria-label="חזרה">✕</button><div class="mprog" style="font-size:19px">${esc(MK[m.kind][0])}<br><span style="font-weight:500;color:var(--mute)">${fmtDT(m.start)}</span></div></div>
+    <div class="mchips"><span style="background:var(--bad);color:#fff">❌ ${st.c.miss} חסר</span><span style="background:var(--empty);color:#16191c">⚠️ ${st.c.bad} תקול</span><span style="background:var(--ok);color:#fff">✅ ${st.c.ok} ${stLbl(m,'ok')}</span></div>
+    <button class="btn pri" data-m="wa" style="width:100%;min-height:58px;font-size:19px">העתק לוואטסאפ</button><textarea id="mWa" hidden readonly style="margin-top:8px;min-height:160px;font-size:15px"></textarea>
+    ${st.c.miss?`<div class="msec"><h3 style="color:var(--bad)">❌ חסר</h3>${sec('miss')}</div>`:''}
+    ${st.c.bad?`<div class="msec"><h3 style="color:var(--empty)">⚠️ תקול</h3>${sec('bad')}</div>`:''}
+    ${!st.c.miss&&!st.c.bad?'<div class="msec"><h3 style="color:var(--ok)">הכול תקין ✅</h3></div>':''}
+    ${cmp?`<div class="msec"><h3>השוואה להחתמה מ־${fmtDT(cmp.prev.start)}</h3>${cmp.rows.length?cmp.rows.map(r=>`<div class="mrow"><span>${esc(r.g)} · ${esc(r.it.name)}${r.who?`<small>חתום: ${esc(r.who)}</small>`:''}</span><span class="mser">${esc(r.it.serial)}</span></div>`).join(''):'<div class="mrow">כל מה שהוחתם חזר ✅</div>'}</div>`:''}
+    <details class="msec"><summary style="font-weight:800;font-size:18px;min-height:44px;cursor:pointer">✅ ${stLbl(m,'ok')} (${st.c.ok})</summary>${sec('ok')}</details></div>`}}
+function msPaste(lines){let add=0,moved=0,bad=[];const bx=new Map([...S.boxes.entries()].map(([id,b])=>[nk(b.name),id])),ser=new Map([...S.items.entries()].map(([id,i])=>[String(i.serial).trim(),id]));
+  for(const raw of lines){const ln=raw.trim();if(!ln)continue;const p=ln.split(/\s*[|\t]\s*/);if(p.length<3||!p[0]||!p[1]||!p[2]){bad.push(ln);continue}
+    const [bn,name,sr]=[p[0].trim().slice(0,40),p[1].trim(),p[2].trim().slice(0,40)];let bid=bx.get(nk(bn));
+    if(!bid){bid=uid();putQ('boxes',bid,{name:bn,style:'worn',color:'#2c4a8c',size:'m',content:'cables',cab:'',level:1,slot:0,depth:'full',t:Date.now()});bx.set(nk(bn),bid)}
+    const tid=ensureType(name);
+    if(ser.has(sr)){const id=ser.get(sr),i=S.items.get(id);if(i&&i.box!==bid){putQ('items',id,{...i,box:bid});moved++}continue}
+    const id=uid();putQ('items',id,{type:tid,serial:sr,status:isBat(tid)?'full':'ok',box:bid,note:'',changed:today(),hist:[]});ser.set(sr,id);add++}
+  render();return`נוספו ${add}${moved?` · הועברו ${moved} שכבר היו`:''}${bad.length?` · ${bad.length} שורות לא תקינות (צריך: צק״ג | שם | צ׳)`:''}`}
+$('#msOpen').onclick=()=>{const op=openMuster();msView='home';$('#ms').hidden=false;document.body.style.overflow='hidden';renderMs()};
+$('#ms').addEventListener('click',e=>{const b=e.target.closest('[data-m],[data-ms]');if(!b)return;const m=msCur();
+  if(b.dataset.ms){const id=b.closest('.mit').dataset.id;if(!m)return;const mk={...(m.marks[id]||{}),s:b.dataset.ms};msSave({...m,marks:{...m.marks,[id]:mk}});return}
+  const a=b.dataset.m;
+  if(a==='close'){$('#ms').hidden=true;document.body.style.overflow='';return}
+  if(a==='home'){msView='home';renderMs();return}
+  if(a==='start'){msStart(b.dataset.k);return}
+  if(a==='resume'){msId=b.dataset.id;msView='run';renderMs();$('#ms').scrollTo(0,0);return}
+  if(a==='view'){msId=b.dataset.id;msView='sum';renderMs();$('#ms').scrollTo(0,0);return}
+  if(a==='cancel'){if(confirm('לבטל את המסדר הפתוח? הסימונים שלו יימחקו.')){del('musters',b.dataset.id);msId=null;renderMs()}return}
+  if(!m)return;const gi=m.idx||0,g=m.groups[gi];
+  if(a==='all'){const marks={...m.marks};g.items.forEach(it=>{if(!(marks[it.id]||{}).s)marks[it.id]={...(marks[it.id]||{}),s:'ok'}});msSave({...m,marks});return}
+  if(a==='prev'){msSave({...m,idx:Math.max(0,gi-1)});$('#ms').scrollTo(0,0);return}
+  if(a==='next'){if(g.items.some(it=>!(m.marks[it.id]||{}).s))return;if(gi>=m.groups.length-1){msFinish();return}msSave({...m,idx:gi+1});$('#ms').scrollTo(0,0);return}
+  if(a==='wa'){const t=msText(m),ta=$('#mWa');const fb=()=>{ta.hidden=false;ta.value=t;ta.focus();ta.select();toast('סמן את הטקסט והעתק')};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('הסיכום הועתק — הדבק בוואטסאפ'),fb);else fb();return}
+});
+$('#ms').addEventListener('click',e=>{const b=e.target.closest('[data-m="add1"],[data-m="paste"]');if(!b)return;
+  if(b.dataset.m==='paste'){const v=$('#mPaste').value;msMsgT=msPaste(v.split('\n'));renderMs();return}
+  const bn=$('#mAddBox').value.trim(),nm=$('#mAddName').value.trim(),sr=$('#mAddSer').value.trim();msAdd={b:bn,n:nm};
+  if(!bn||!nm||!sr){msMsgT='צריך צק״ג, שם פריט ו־צ׳';renderMs();return}
+  msMsgT=msPaste([`${bn} | ${nm} | ${sr}`]);renderMs();$('#mAddSer').focus()});
+$('#ms').addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.mman'))msManOpen=e.target.open},true);
+$('#ms').addEventListener('change',e=>{const t=e.target,m=msCur();if(!m)return;const card=t.closest('.mit');if(!card)return;const id=card.dataset.id;
+  if(t.matches('[data-mnote]'))putQ('musters',msId,{...m,marks:{...m.marks,[id]:{...(m.marks[id]||{}),note:t.value.trim().slice(0,80)}}});
+  if(t.matches('[data-mwho]'))putQ('musters',msId,{...m,marks:{...m.marks,[id]:{...(m.marks[id]||{}),who:t.value.trim().slice(0,40)}}})});
 
 /* ---------- 3D map ---------- */
 const map={ready:false,pick:[],hl:[],
