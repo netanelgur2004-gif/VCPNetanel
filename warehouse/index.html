@@ -128,6 +128,7 @@ label{display:block;font-size:15px;color:var(--mute);font-weight:500}label>input
 .mnav{position:fixed;bottom:0;inset-inline:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 .mnav>div{max-width:640px;margin:auto;display:flex;gap:10px;align-items:center}
 .mnav .btn{min-height:58px;font-size:19px}.mnav .pri{flex:1}.mleft{flex:1;text-align:center;color:var(--mute);font-weight:700}
+.mcnt{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;margin-top:10px}.mcnt button{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 28px Heebo;cursor:pointer}.mcnt input{text-align:center;font:800 26px Heebo;min-height:56px}
 .mall{width:100%;min-height:56px;font-size:18px;font-weight:800}
 .mchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.mchips span{padding:6px 14px;border-radius:20px;font-weight:800;font-size:17px}
 .msec{margin-top:18px}.msec h3{font-size:20px}
@@ -570,30 +571,35 @@ $('#bApply').onclick=()=>{
 /* ---------- מסדר ---------- */
 const MK={reg:['מסדר צל״ם','בדיקה רגילה'],sign:['החתמה לפני תרגיל','לבחור למי חתום כל פריט'],ret:['זיכוי אחרי תרגיל','לבדוק מה חזר']};
 const MS={ok:['✅','נמצא','חזר'],miss:['❌','חסר','חסר'],bad:['⚠️','תקול','תקול']};
-let msView='home',msId=null,msMsgT='',msManOpen=false,msAdd={b:'',n:''};
+let msView='home',msId=null,msKind='reg',msMsgT='',msManOpen=false,msAdd={b:'',n:''};
 const stLbl=(m,k)=>MS[k][m&&m.kind==='ret'?2:1];
 const fmtDT=t=>{const d=new Date(t);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const nk=v=>String(v||'').replace(/["״”'׳`\s]/g,'');
 const openMuster=()=>[...S.musters.entries()].find(([,m])=>m&&m.status==='open');
-function msGroups(){const g=new Map();
+const msRank=n=>{const k=nk(n);return k.startsWith('צקג')?0:k.startsWith('סדרג')?1:2};
+function msBatGroup(){const T=[...S.boxes.entries()].filter(([,b])=>b.style==='battery').sort((a,b)=>((a[1].content==='small')-(b[1].content==='small'))||(!!b[1].charged-!!a[1].charged));
+  return T.length?{box:'_bat',bat:true,name:'ערכות שקד — סוללות',items:T.map(([id,b])=>({id,name:b.name,serial:'',exp:+b.count||0,bat:true}))}:null}
+function msGroups(start){const g=new Map();
   for(const[id,i]of S.items){if(isBat(i.type))continue;const b=i.box&&S.boxes.has(i.box)?i.box:'_none';if(!g.has(b))g.set(b,[]);g.get(b).push({id,name:typeName(i.type),serial:String(i.serial),who:i.signedTo||''})}
   return[...g.entries()].map(([b,L])=>({box:b,name:b==='_none'?'ספיירים / ללא ארגז':S.boxes.get(b).name,items:L.sort((x,y)=>x.name.localeCompare(y.name,'he')||x.serial.localeCompare(y.serial,'he',{numeric:true}))}))
-    .sort((a,b)=>a.box==='_none'?1:b.box==='_none'?-1:a.name.localeCompare(b.name,'he',{numeric:true}))}
+    .sort((a,b)=>a.box==='_none'?1:b.box==='_none'?-1:(msRank(a.name)-msRank(b.name))||a.name.localeCompare(b.name,'he',{numeric:true}))}
+function msPlan(start){const G=msGroups(),B=msBatGroup();return B?(start==='bat'?[B,...G]:[...G,B]):G}
 const msCur=()=>msId&&S.musters.get(msId);
 function msSave(m){putQ('musters',msId,m);renderMs()}
 function msStats(m){let n=0,done=0;const c={ok:0,miss:0,bad:0};for(const g of m.groups)for(const it of g.items){n++;const k=(m.marks[it.id]||{}).s;if(k){done++;c[k]++}}return{n,done,c}}
-function msStart(kind){const groups=msGroups();if(!groups.length){toast('אין פריטים לבדיקה — הוסף ציוד קודם');return}
-  msId=uid();msView='run';putQ('musters',msId,{kind,status:'open',start:Date.now(),idx:0,groups,marks:{}});renderMs();$('#ms').scrollTo(0,0)}
+function msStart(kind,start){const groups=msPlan(start);if(!groups.length){toast('אין פריטים לבדיקה — הוסף ציוד קודם');return}
+  msId=uid();msView='run';putQ('musters',msId,{kind,first:start,status:'open',start:Date.now(),idx:0,groups,marks:{}});renderMs();$('#ms').scrollTo(0,0)}
 function msFinish(){const m=msCur();if(!m)return;const d=today();let ch=0;
-  for(const g of m.groups)for(const it of g.items){const mk=m.marks[it.id],i=S.items.get(it.id);if(!mk||!mk.s||!i)continue;const ni={...i};let dirty=false;
+  for(const g of m.groups)for(const it of g.items){const mk=m.marks[it.id];if(it.bat){const bx=S.boxes.get(it.id);if(bx&&mk&&mk.n!=null&&+mk.n!==(+bx.count||0))putQ('boxes',it.id,{...bx,count:Math.max(0,Math.min(999,+mk.n))});continue}const i=S.items.get(it.id);if(!mk||!mk.s||!i)continue;const ni={...i};let dirty=false;
     if(i.status!==mk.s){ni.status=mk.s;ni.changed=d;ni.hist=[...(i.hist||[]),{s:mk.s,d}].slice(-10);dirty=true}
     if(m.kind==='sign'&&(mk.who??it.who)!==(i.signedTo||'')){ni.signedTo=(mk.who??it.who)||'';dirty=true}
     if(m.kind==='ret'&&mk.s==='ok'&&i.signedTo){ni.signedTo='';dirty=true}
     if(dirty){putQ('items',it.id,ni);ch++}}
   msView='sum';putQ('musters',msId,{...m,status:'done',end:Date.now()});render();$('#ms').scrollTo(0,0)}
 function msText(m){const st=msStats(m),L=[`*${MK[m.kind][0]}* · ${fmtDT(m.start)}`,`✅ ${st.c.ok} ${stLbl(m,'ok')} | ❌ ${st.c.miss} חסר | ⚠️ ${st.c.bad} תקול (סה״כ ${st.n})`];
-  for(const k of['miss','bad']){const rows=[];for(const g of m.groups)for(const it of g.items){const mk=m.marks[it.id]||{};if(mk.s===k){const who=mk.who??it.who;rows.push(`${g.name}: ${it.name} ${it.serial}${who?` (${who})`:''}${mk.note?` – ${mk.note}`:''}`)}}
+  for(const k of['miss','bad']){const rows=[];for(const g of m.groups)for(const it of g.items){const mk=m.marks[it.id]||{};if(mk.s===k){const who=mk.who??it.who;rows.push(it.bat?`${it.name}: נספרו ${mk.n??it.exp} מתוך ${it.exp}${mk.note?` – ${mk.note}`:''}`:`${g.name}: ${it.name} ${it.serial}${who?` (${who})`:''}${mk.note?` – ${mk.note}`:''}`)}}
     if(rows.length)L.push('',`*${MS[k][0]} ${MS[k][1]}:*`,...rows)}
+  const bg=m.groups.find(g=>g.bat);if(bg){L.push('','*🔋 סוללות:*',...bg.items.map(it=>`${it.name}: ${(m.marks[it.id]||{}).n??it.exp}`))}
   if(!st.c.miss&&!st.c.bad)L.push('','הכול תקין ✅');return L.join('\n')}
 function msCompare(m){if(m.kind!=='ret')return null;const prev=[...S.musters.values()].filter(x=>x.kind==='sign'&&x.status==='done'&&x.start<m.start).sort((a,b)=>b.start-a.start)[0];if(!prev)return null;
   const back=new Set(Object.entries(m.marks).filter(([,v])=>v.s==='ok').map(([k])=>k)),rows=[];
@@ -617,11 +623,19 @@ function renderMs(){const el=$('#ms');if(el.hidden)return;
       <textarea id="mPaste" placeholder="הדבקת רשימה — שורה לכל פריט:&#10;צק״ג 10 | מב״ן | 767158&#10;צק״ג 20 | טאבלט CF | 780524"></textarea>
       <button class="btn" data-m="paste" style="margin-top:8px;width:100%">הוסף את כל הרשימה</button>
       <div class="msg" id="mMsg">${esc(msMsgT)}</div></details></div>`;return}
+  if(msView==='pick'){el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="home" aria-label="חזרה">✕</button><div class="mprog" style="font-size:20px">${esc(MK[msKind][0])}</div></div>
+    <h2 class="mg">במה להתחיל?</h2><div class="mbig">
+    <button class="btn" data-m="go" data-s="kits">צק״גים<small>צק״ג 10 → 40, אחר כך סדר״ג וספיירים${msBatGroup()?', בסוף ערכות שקד':''}</small></button>
+    ${msBatGroup()?`<button class="btn" data-m="go" data-s="bat">ערכות שקד<small>ספירת סוללות, אחר כך הצק״גים</small></button>`:''}</div></div>`;return}
   if(msView==='run'){const st=msStats(m),gi=Math.min(m.idx||0,m.groups.length-1),g=m.groups[gi],left=g.items.filter(it=>!(m.marks[it.id]||{}).s).length,last=gi===m.groups.length-1;
-    el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="home" aria-label="יציאה (נשמר)">✕</button><div class="mprog">${esc(MK[m.kind][0])}<br>צק״ג ${gi+1} מתוך ${m.groups.length} | ${st.done}/${st.n} פריטים נבדקו<div class="bar"><i style="width:${st.n?st.done/st.n*100:0}%"></i></div></div></div>
+    el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="home" aria-label="יציאה (נשמר)">✕</button><div class="mprog">${esc(MK[m.kind][0])}<br>${(()=>{const K=m.groups.filter(x=>!x.bat);return g.bat?'ערכות שקד':`צק״ג ${K.indexOf(g)+1} מתוך ${K.length}`})()} | ${st.done}/${st.n} פריטים נבדקו<div class="bar"><i style="width:${st.n?st.done/st.n*100:0}%"></i></div></div></div>
     <h2 class="mg">${esc(g.name)}</h2>
     <button class="btn mall" data-m="all">✅ סמן הכול כ${stLbl(m,'ok')}</button>
-    ${g.items.map(it=>{const mk=m.marks[it.id]||{},who=mk.who??it.who;return`<div class="mit${mk.s?' s-'+mk.s:''}" data-id="${esc(it.id)}"><div class="mhd"><b>${esc(it.name)}</b><span class="mser">${esc(it.serial)}</span></div>
+    ${g.items.map(it=>{const mk=m.marks[it.id]||{},who=mk.who??it.who;if(it.bat){const n=mk.n??it.exp;return`<div class="mit${mk.s?' s-'+mk.s:''}" data-id="${esc(it.id)}"><div class="mhd"><b>${esc(it.name)}</b><span class="mwho">רשום: ${it.exp}</span></div>
+      <div class="mcnt"><button data-mc="1" aria-label="עוד אחת">+</button><input data-mcnt type="number" inputmode="numeric" min="0" max="999" value="${n}"><button data-mc="-1" aria-label="אחת פחות">−</button></div>
+      <div class="m3">${['ok','miss','bad'].map(k=>`<button class="${k}${mk.s===k?' on':''}" data-ms="${k}">${MS[k][0]}<span>${k==='ok'?'אושר':stLbl(m,k)}</span></button>`).join('')}</div>
+      <input data-mnote placeholder="הערה" value="${esc(mk.note||'')}" maxlength="80"></div>`}
+      return`<div class="mit${mk.s?' s-'+mk.s:''}" data-id="${esc(it.id)}"><div class="mhd"><b>${esc(it.name)}</b><span class="mser">${esc(it.serial)}</span></div>
       ${m.kind!=='sign'&&who?`<div class="mwho">חתום: ${esc(who)}</div>`:''}
       <div class="m3">${['ok','miss','bad'].map(k=>`<button class="${k}${mk.s===k?' on':''}" data-ms="${k}">${MS[k][0]}<span>${stLbl(m,k)}</span></button>`).join('')}</div>
       ${m.kind==='sign'?`<input data-mwho list="msSold" placeholder="חתום אצל (שם החייל)" value="${esc(who)}" autocomplete="off">`:''}
@@ -629,7 +643,7 @@ function renderMs(){const el=$('#ms');if(el.hidden)return;
     <div class="mnav"><div>${gi>0?'<button class="btn" data-m="prev">→ הקודם</button>':''}${left?`<div class="mleft">נשארו ${left} לסמן</div>`:`<button class="btn pri" data-m="next">${last?'סיום וסיכום ✓':'הצק״ג הבא ←'}</button>`}</div></div>`;return}
   if(msView==='sum'){const st=msStats(m),cmp=msCompare(m);
     const sec=k=>{let h='';for(const g of m.groups){const rows=g.items.filter(it=>(m.marks[it.id]||{}).s===k);if(!rows.length)continue;
-      h+=`<div class="mgh">${esc(g.name)}</div>`+rows.map(it=>{const mk=m.marks[it.id]||{},who=mk.who??it.who;return`<div class="mrow"><span>${esc(it.name)}${who?`<small>חתום: ${esc(who)}</small>`:''}${mk.note?`<small>${esc(mk.note)}</small>`:''}</span><span class="mser">${esc(it.serial)}</span></div>`}).join('')}return h};
+      h+=`<div class="mgh">${esc(g.name)}</div>`+rows.map(it=>{const mk=m.marks[it.id]||{},who=mk.who??it.who;if(it.bat)return`<div class="mrow"><span>${esc(it.name)}${mk.note?`<small>${esc(mk.note)}</small>`:''}</span><span class="mser">${mk.n??it.exp}/${it.exp}</span></div>`;return`<div class="mrow"><span>${esc(it.name)}${who?`<small>חתום: ${esc(who)}</small>`:''}${mk.note?`<small>${esc(mk.note)}</small>`:''}</span><span class="mser">${esc(it.serial)}</span></div>`}).join('')}return h};
     el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="home" aria-label="חזרה">✕</button><div class="mprog" style="font-size:19px">${esc(MK[m.kind][0])}<br><span style="font-weight:500;color:var(--mute)">${fmtDT(m.start)}</span></div></div>
     <div class="mchips"><span style="background:var(--bad);color:#fff">❌ ${st.c.miss} חסר</span><span style="background:var(--empty);color:#16191c">⚠️ ${st.c.bad} תקול</span><span style="background:var(--ok);color:#fff">✅ ${st.c.ok} ${stLbl(m,'ok')}</span></div>
     <button class="btn pri" data-m="wa" style="width:100%;min-height:58px;font-size:19px">העתק לוואטסאפ</button><textarea id="mWa" hidden readonly style="margin-top:8px;min-height:160px;font-size:15px"></textarea>
@@ -647,12 +661,15 @@ function msPaste(lines){let add=0,moved=0,bad=[];const bx=new Map([...S.boxes.en
     const id=uid();putQ('items',id,{type:tid,serial:sr,status:isBat(tid)?'full':'ok',box:bid,note:'',changed:today(),hist:[]});ser.set(sr,id);add++}
   render();return`נוספו ${add}${moved?` · הועברו ${moved} שכבר היו`:''}${bad.length?` · ${bad.length} שורות לא תקינות (צריך: צק״ג | שם | צ׳)`:''}`}
 $('#msOpen').onclick=()=>{const op=openMuster();msView='home';$('#ms').hidden=false;document.body.style.overflow='hidden';renderMs()};
-$('#ms').addEventListener('click',e=>{const b=e.target.closest('[data-m],[data-ms]');if(!b)return;const m=msCur();
+$('#ms').addEventListener('click',e=>{const c=e.target.closest('[data-mc]');if(c){const m=msCur();if(!m)return;const id=c.closest('.mit').dataset.id,it=m.groups.flatMap(g=>g.items).find(x=>x.id===id);const mk=m.marks[id]||{};
+    msSave({...m,marks:{...m.marks,[id]:{...mk,n:Math.max(0,Math.min(999,(mk.n??it.exp)+(+c.dataset.mc)))}}});return}
+  const b=e.target.closest('[data-m],[data-ms]');if(!b)return;const m=msCur();
   if(b.dataset.ms){const id=b.closest('.mit').dataset.id;if(!m)return;const mk={...(m.marks[id]||{}),s:b.dataset.ms};msSave({...m,marks:{...m.marks,[id]:mk}});return}
   const a=b.dataset.m;
   if(a==='close'){$('#ms').hidden=true;document.body.style.overflow='';return}
   if(a==='home'){msView='home';renderMs();return}
-  if(a==='start'){msStart(b.dataset.k);return}
+  if(a==='start'){msKind=b.dataset.k;msView='pick';renderMs();return}
+  if(a==='go'){msStart(msKind,b.dataset.s);return}
   if(a==='resume'){msId=b.dataset.id;msView='run';renderMs();$('#ms').scrollTo(0,0);return}
   if(a==='view'){msId=b.dataset.id;msView='sum';renderMs();$('#ms').scrollTo(0,0);return}
   if(a==='cancel'){if(confirm('לבטל את המסדר הפתוח? הסימונים שלו יימחקו.')){del('musters',b.dataset.id);msId=null;renderMs()}return}
@@ -671,6 +688,7 @@ $('#ms').addEventListener('click',e=>{const b=e.target.closest('[data-m="add1"],
 $('#ms').addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.mman'))msManOpen=e.target.open},true);
 $('#ms').addEventListener('change',e=>{const t=e.target,m=msCur();if(!m)return;const card=t.closest('.mit');if(!card)return;const id=card.dataset.id;
   if(t.matches('[data-mnote]'))putQ('musters',msId,{...m,marks:{...m.marks,[id]:{...(m.marks[id]||{}),note:t.value.trim().slice(0,80)}}});
+  if(t.matches('[data-mcnt]'))putQ('musters',msId,{...m,marks:{...m.marks,[id]:{...(m.marks[id]||{}),n:Math.max(0,Math.min(999,Math.round(+t.value||0)))}}});
   if(t.matches('[data-mwho]'))putQ('musters',msId,{...m,marks:{...m.marks,[id]:{...(m.marks[id]||{}),who:t.value.trim().slice(0,40)}}})});
 
 /* ---------- 3D map ---------- */
