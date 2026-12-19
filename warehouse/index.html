@@ -571,7 +571,7 @@ $('#bApply').onclick=()=>{
 /* ---------- מסדר ---------- */
 const MK={reg:['מסדר צל״ם','בדיקה רגילה'],sign:['החתמה לפני תרגיל','לבחור למי חתום כל פריט'],ret:['זיכוי אחרי תרגיל','לבדוק מה חזר']};
 const MS={ok:['✅','נמצא','חזר'],miss:['❌','חסר','חסר'],bad:['⚠️','תקול','תקול']};
-let msView='home',msId=null,msKind='reg',msMsgT='',msManOpen=false,msAdd={b:'',n:''};
+let msAsk=false,msView='home',msId=null,msKind='reg',msMsgT='',msManOpen=false,msAdd={b:'',n:''};
 const stLbl=(m,k)=>MS[k][m&&m.kind==='ret'?2:1];
 const fmtDT=t=>{const d=new Date(t);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const nk=v=>String(v||'').replace(/["״”'׳`\s]/g,'');
@@ -615,7 +615,7 @@ function renderMs(){const el=$('#ms');if(el.hidden)return;
   if(msView==='home'){const op=openMuster(),hist=[...S.musters.entries()].filter(([,x])=>x.status==='done').sort((a,b)=>b[1].start-a[1].start);
     el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="close" aria-label="סגור">✕</button><div class="mprog" style="font-size:22px">מסדר</div></div>
     ${op?(()=>{const st=msStats(op[1]);return`<div class="mbig"><button class="btn mres" data-m="resume" data-id="${esc(op[0])}">▶ המשך: ${esc(MK[op[1].kind][0])}<small>${st.done}/${st.n} נבדקו · התחיל ${fmtDT(op[1].start)}</small></button></div>
-      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm del" data-m="cancel" data-id="${esc(op[0])}">בטל את המסדר הפתוח</button></div>`})():`<div class="mbig">${Object.entries(MK).map(([k,[t,d]])=>`<button class="btn" data-m="start" data-k="${k}">${t}<small>${d}</small></button>`).join('')}</div>`}
+      <div class="row" style="justify-content:flex-end;margin-top:8px">${msAsk?`<div style="flex:1;border:2px solid #dc2626;background:#fef2f2;border-radius:12px;padding:12px"><div style="font-weight:700;margin-bottom:10px">לבטל את המסדר? כל הסימונים שלו יימחקו.</div><div class="row" style="gap:8px"><button class="btn" style="flex:1;background:#dc2626;color:#fff;border-color:#dc2626" data-m="cancelYes" data-id="${esc(op[0])}">כן, בטל</button><button class="btn" style="flex:1" data-m="cancelNo">לא, השאר</button></div></div>`:`<button class="btn sm del" data-m="cancel" data-id="${esc(op[0])}">בטל את המסדר הפתוח</button>`}</div>`})():`<div class="mbig">${Object.entries(MK).map(([k,[t,d]])=>`<button class="btn" data-m="start" data-k="${k}">${t}<small>${d}</small></button>`).join('')}</div>`}
     ${hist.length?`<div class="msec"><h3>היסטוריה</h3><div class="mbig" style="margin-top:6px;gap:8px">${hist.slice(0,30).map(([id,x])=>{const st=msStats(x);return`<button class="btn mhist" data-m="view" data-id="${esc(id)}"><span>${esc(MK[x.kind][0])}<small>${fmtDT(x.start)}</small></span><span style="white-space:nowrap">${st.c.miss?`❌${st.c.miss} `:''}${st.c.bad?`⚠️${st.c.bad} `:''}${!st.c.miss&&!st.c.bad?'✅':''}</span></button>`}).join('')}</div></div>`:''}
     <details class="mman"${msManOpen?' open':''}><summary>➕ הוספת צק״ג ופריטים</summary>
       <div class="row3"><input id="mAddBox" list="msBoxes" placeholder="צק״ג" value="${esc(msAdd.b)}"><input id="mAddName" list="msTypes" placeholder="שם פריט" value="${esc(msAdd.n)}"><input id="mAddSer" placeholder="צ׳" inputmode="numeric"></div>
@@ -672,7 +672,9 @@ $('#ms').addEventListener('click',e=>{const c=e.target.closest('[data-mc]');if(c
   if(a==='go'){msStart(msKind,b.dataset.s);return}
   if(a==='resume'){msId=b.dataset.id;msView='run';renderMs();$('#ms').scrollTo(0,0);return}
   if(a==='view'){msId=b.dataset.id;msView='sum';renderMs();$('#ms').scrollTo(0,0);return}
-  if(a==='cancel'){if(confirm('לבטל את המסדר הפתוח? הסימונים שלו יימחקו.')){del('musters',b.dataset.id);msId=null;renderMs()}return}
+  if(a==='cancel'){msAsk=true;renderMs();return}
+  if(a==='cancelNo'){msAsk=false;renderMs();return}
+  if(a==='cancelYes'){msAsk=false;del('musters',b.dataset.id);msId=null;renderMs();return}
   if(!m)return;const gi=m.idx||0,g=m.groups[gi];
   if(a==='all'){const marks={...m.marks};g.items.forEach(it=>{if(!(marks[it.id]||{}).s)marks[it.id]={...(marks[it.id]||{}),s:'ok'}});msSave({...m,marks});return}
   if(a==='prev'){msSave({...m,idx:Math.max(0,gi-1)});$('#ms').scrollTo(0,0);return}
