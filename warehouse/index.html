@@ -259,7 +259,7 @@ function syncLine(){
 async function connect(){
   syncLine();
   try{db=await window.claude?.use?.('db')}catch{db=null}
-  if(!db){conn='local';try{const sd=JSON.parse($('#seed').textContent);COLS.forEach(c=>{if(sd[c])S[c]=new Map(Object.entries(sd[c]))});seedAsof=sd.asof||''}catch{}
+  if(!db){conn='local';try{const sd=JSON.parse($('#seed').textContent);LIVE.forEach(c=>{if(sd[c])S[c]=new Map(Object.entries(sd[c]))});seedAsof=sd.asof||''}catch{}
     syncLine();render();if(map.ready){fitted=true;map.fit()}return}
   const fresh=new Set();
   const timer=setTimeout(()=>{if(fresh.size<LIVE.length){conn='stale';syncLine()}},10000);
@@ -614,10 +614,10 @@ function renderMs(){const el=$('#ms');if(el.hidden)return;
   if(msView==='run'&&m&&m.status!=='open')msView='sum';
   if(msView==='home'){const op=openMuster(),hist=[...S.musters.entries()].filter(([,x])=>x.status==='done').sort((a,b)=>b[1].start-a[1].start);
     el.innerHTML=`<div class="mw"><div class="mtop"><button class="btn x" data-m="close" aria-label="סגור">✕</button><div class="mprog" style="font-size:22px">מסדר</div></div>
-    ${op?(()=>{const st=msStats(op[1]);return`<div class="mbig"><button class="btn mres" data-m="resume" data-id="${esc(op[0])}">▶ המשך: ${esc(MK[op[1].kind][0])}<small>${st.done}/${st.n} נבדקו · התחיל ${fmtDT(op[1].start)}</small></button></div>
+    ${!db?`<div class="msg" style="background:#fff7e6;border:2px solid #f08c00;border-radius:12px;padding:12px;font-weight:600;margin-top:12px">צפייה בלבד — כאן רואים את המסדרים שבוצעו (נכון ל־${esc(seedAsof||'הגיבוי האחרון')}). כדי לבצע מסדר צריך להיכנס לקישור עם חשבון Claude.</div>`:op?(()=>{const st=msStats(op[1]);return`<div class="mbig"><button class="btn mres" data-m="resume" data-id="${esc(op[0])}">▶ המשך: ${esc(MK[op[1].kind][0])}<small>${st.done}/${st.n} נבדקו · התחיל ${fmtDT(op[1].start)}</small></button></div>
       <div class="row" style="justify-content:flex-end;margin-top:8px">${msAsk?`<div style="flex:1;border:2px solid #dc2626;background:#fef2f2;border-radius:12px;padding:12px"><div style="font-weight:700;margin-bottom:10px">לבטל את המסדר? כל הסימונים שלו יימחקו.</div><div class="row" style="gap:8px"><button class="btn" style="flex:1;background:#dc2626;color:#fff;border-color:#dc2626" data-m="cancelYes" data-id="${esc(op[0])}">כן, בטל</button><button class="btn" style="flex:1" data-m="cancelNo">לא, השאר</button></div></div>`:`<button class="btn sm del" data-m="cancel" data-id="${esc(op[0])}">בטל את המסדר הפתוח</button>`}</div>`})():`<div class="mbig">${Object.entries(MK).map(([k,[t,d]])=>`<button class="btn" data-m="start" data-k="${k}">${t}<small>${d}</small></button>`).join('')}</div>`}
     ${hist.length?`<div class="msec"><h3>היסטוריה</h3><div class="mbig" style="margin-top:6px;gap:8px">${hist.slice(0,30).map(([id,x])=>{const st=msStats(x);return`<button class="btn mhist" data-m="view" data-id="${esc(id)}"><span>${esc(MK[x.kind][0])}<small>${fmtDT(x.start)}</small></span><span style="white-space:nowrap">${st.c.miss?`❌${st.c.miss} `:''}${st.c.bad?`⚠️${st.c.bad} `:''}${!st.c.miss&&!st.c.bad?'✅':''}</span></button>`}).join('')}</div></div>`:''}
-    <details class="mman"${msManOpen?' open':''}><summary>➕ הוספת צק״ג ופריטים</summary>
+    <details class="mman"${msManOpen?' open':''}${db?'':' hidden'}><summary>➕ הוספת צק״ג ופריטים</summary>
       <div class="row3"><input id="mAddBox" list="msBoxes" placeholder="צק״ג" value="${esc(msAdd.b)}"><input id="mAddName" list="msTypes" placeholder="שם פריט" value="${esc(msAdd.n)}"><input id="mAddSer" placeholder="צ׳" inputmode="numeric"></div>
       <button class="btn pri" data-m="add1" style="margin-top:8px;width:100%">הוסף פריט</button>
       <textarea id="mPaste" placeholder="הדבקת רשימה — שורה לכל פריט:&#10;צק״ג 10 | מב״ן | 767158&#10;צק״ג 20 | טאבלט CF | 780524"></textarea>
